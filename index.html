@@ -55,7 +55,8 @@
   /* ---------- Header ---------- */
   .top{
     position:relative;z-index:5;
-    padding:calc(18px + env(safe-area-inset-top, 0px)) 18px 12px;
+    padding:18px 18px 12px;
+    padding-top: max(28px, env(safe-area-inset-top));
   }
   .top-row{display:flex;align-items:center;gap:12px}
   .logo{
@@ -113,6 +114,7 @@
     -webkit-backdrop-filter:blur(18px) saturate(1.5);
     border-bottom:1px solid rgba(255,255,255,.08);
     padding:8px 0 12px;
+    padding-top: max(28px, env(safe-area-inset-top));
   }
   .tabs{
     display:flex;gap:8px;overflow-x:auto;padding:4px 18px;
@@ -243,11 +245,20 @@
   @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .r-cover{
     position:relative;height:142px;overflow:hidden;color:#fff;
+    background:var(--cover-bg, linear-gradient(135deg,#5eead4,#0d9488 55%,#042f2e));
   }
-  .r-cover svg.cover-art{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .r-cover .cover-img{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    object-fit:cover;object-position:center;
+    transition:opacity .45s ease;
+  }
+  .r-cover .cover-img.is-hidden{opacity:0}
+  .r-cover.no-photo::after{
+    background:linear-gradient(180deg,rgba(11,13,22,.05),transparent 45%,rgba(11,13,22,.28));
+  }
   .r-cover::after{
     content:"";position:absolute;inset:0;z-index:1;
-    background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 45%,rgba(11,13,22,.52));
+    background:linear-gradient(180deg,rgba(11,13,22,.08),transparent 38%,rgba(11,13,22,.6));
     pointer-events:none;
   }
   .r-badge{
@@ -271,8 +282,11 @@
   .r-time svg{width:13px;height:13px}
   .r-cat{
     position:absolute;left:14px;bottom:12px;z-index:2;
-    font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.9);
-    text-shadow:0 2px 10px rgba(0,0,0,.45);
+    font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.94);
+    padding:5px 10px;border-radius:999px;
+    background:rgba(11,13,22,.38);border:1px solid rgba(255,255,255,.22);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    text-shadow:0 2px 8px rgba(0,0,0,.35);
   }
   .r-body{padding:15px 16px 17px}
   .r-title{margin:0 0 4px;font-size:18px;letter-spacing:-.35px}
@@ -507,46 +521,90 @@ const COVER_THEMES={
   pancake:{label:'Выпечка',a:'#fcd34d',b:'#d97706',c:'#451a03'},
   default:{label:'Домашнее',a:'#5eead4',b:'#0d9488',c:'#042f2e'}
 };
-function coverTheme(r){
-  const t=r.title.toLowerCase();
-  if(/смузи/.test(t)) return 'drink';
-  if(/морожен|фруктов.*салат|салат.*фрукт|салат.*киви|йогурт.*мёд|шарлотк/.test(t)) return 'dessert';
-  if(/салат|рулетик/.test(t)) return 'salad';
-  if(/суп|щи|лапш/.test(t)) return 'soup';
-  if(/рыб|сёмг/.test(t)) return 'fish';
-  if(/паста|спагетти|макарон/.test(t)) return 'pasta';
-  if(/блин|сырник|олад|тост|шарлотк|запеканк/.test(t)) return 'pancake';
-  if(/омлет|овсян|каш|шакшук|тост/.test(t)) return 'breakfast';
-  if(/лаваш|ролл/.test(t)) return 'roll';
-  if(/куриц|говядин|свинин|фарш|котлет|сосиск|бекон|плов|рис отдельного|гречк|рагу/.test(t)) return 'meat';
-  return 'default';
+const COVER_PHOTOS={
+  breakfast:[
+    'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=800&q=70'
+  ],
+  soup:[
+    'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1603105037880-880cd4edfb0d?auto=format&fit=crop&w=800&q=70'
+  ],
+  meat:[
+    'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=70'
+  ],
+  fish:[
+    'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?auto=format&fit=crop&w=800&q=70'
+  ],
+  salad:[
+    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=70'
+  ],
+  dessert:[
+    'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=70'
+  ],
+  pasta:[
+    'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=800&q=70'
+  ],
+  drink:[
+    'https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1610970881699-44a5587cabec?auto=format&fit=crop&w=800&q=70'
+  ],
+  roll:[
+    'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=800&q=70'
+  ],
+  pancake:[
+    'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=800&q=70'
+  ],
+  default:[
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=70',
+    'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=70'
+  ]
+};
+function hashSeed(str){
+  let h=0; for(let i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))>>>0; return h;
 }
-function seededRand(seed){
-  let x=seed||1; return ()=>{ x=(x*1664525+1013904223)>>>0; return x/4294967296; };
+function coverPhoto(r){
+  const key=coverTheme(r);
+  const list=COVER_PHOTOS[key]||COVER_PHOTOS.default;
+  const seed=hashSeed((r.title||'dish')+'|'+(r.id||''));
+  return list[seed % list.length];
 }
 function coverSVG(r){
-  const key=coverTheme(r); const th=COVER_THEMES[key];
-  const seedStr=(r.title||'dish')+'|'+(r.id||'');
-  let seed=0; for(let i=0;i<seedStr.length;i++) seed=(seed*31+seedStr.charCodeAt(i))>>>0;
-  const rnd=seededRand(seed);
-  const gid='g'+(r.id||seedStr.replace(/[^a-zA-Z0-9]/g,''));
-  const iconName=dishIcon(r);
-  const art=ICON_PATHS[iconName]||ICON_PATHS.all;
-  const dots=[]; const n=10+Math.floor(rnd()*7);
-  for(let i=0;i<n;i++){
-    const cx=(8+rnd()*84).toFixed(1), cy=(10+rnd()*68).toFixed(1), rr=(5+rnd()*11).toFixed(1), op=(0.05+rnd()*0.11).toFixed(2);
-    dots.push(`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="rgba(255,255,255,${op})"/>`);
-  }
-  const leaf=ICON_PATHS.herbs.replace(/</g,'');
-  return `<svg class="cover-art" viewBox="0 0 100 42" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Иллюстрация: ${r.title}">
-    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${th.a}"/><stop offset=".55" stop-color="${th.b}"/><stop offset="1" stop-color="${th.c}"/></linearGradient></defs>
-    <rect width="100" height="42" fill="url(#${gid})"/>
-    <circle cx="83" cy="5" r="17" fill="rgba(255,255,255,.12)"/>
-    <circle cx="8" cy="38" r="15" fill="rgba(0,0,0,.14)"/>
-    ${dots.join('')}
-    <g transform="translate(38 4) scale(1.42)" fill="none" stroke="rgba(255,255,255,.96)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="${art}"/><path d="${leaf}" opacity=".5" transform="translate(15.5 13.5) scale(.38)" stroke-width="2.6"/></g>
-    <rect y="36.5" width="100" height="5.5" fill="rgba(0,0,0,.16)"/>
-  </svg>`;
+  const src=coverPhoto(r);
+  return `<img class="cover-img" src="${src}" alt="${r.title}" loading="lazy" decoding="async"
+    onerror="this.onerror=null;this.classList.add('is-hidden');this.parentElement&&this.parentElement.classList.add('no-photo')">`;
+}
+function coverTheme(r){
+  const t=r.title.toLowerCase();
+  if(/смузи|коктейл|напит/.test(t)) return 'drink';
+  if(/морожен|фруктовый салат|салат с киви|йогурт с мёдом|шарлотк|торт|пудинг/.test(t)) return 'dessert';
+  if(/ролл|ролетик|лаваш|суши|цезарь с курицей/.test(t)) return 'roll';
+  if(/салат/.test(t)) return 'salad';
+  if(/суп|щи|лапш|борщ|рассольник/.test(t)) return 'soup';
+  if(/рыб|сёмг|лосось|тунец|треск/.test(t)) return 'fish';
+  if(/паста|спагетти|макарон|лазанья/.test(t)) return 'pasta';
+  if(/блин|сырник|олад|запеканк|пирог|кекс|круассан/.test(t)) return 'pancake';
+  if(/омлет|овсян|каш|шакшук|тост|яйц/.test(t)) return 'breakfast';
+  if(/куриц|говядин|свинин|фарш|котлет|сосиск|бекон|плов|рис|гречк|рагу|мяс/.test(t)) return 'meat';
+  return 'default';
 }
 window.__icon=icon; window.__prodIcon=prodIcon; window.__catIcon=catIcon; window.__coverSVG=coverSVG; window.__coverTheme=coverTheme; window.__dishIcon=dishIcon;
 /* ---------- Data: 70 продуктов по категориям ---------- */
@@ -1475,13 +1533,14 @@ function renderRecipes(){
       ? `<div class="r-badge">${icon('check',13,3)} Всё есть</div>`
       : `<div class="r-badge warn">${icon('all',13,2)} Есть ${ok} из ${total}</div>`;
     const theme = coverTheme(r);
+    const th = COVER_THEMES[theme];
     const open = openSteps.has(r.id);
     return `<article class="recipe" data-id="${r.id}" style="animation-delay:${i*40}ms">
-      <div class="r-cover ${r.cover}">
+      <div class="r-cover ${r.cover}" style="--cover-bg:linear-gradient(135deg,${th.a},${th.b} 55%,${th.c})">
         ${coverSVG(r)}
         ${badge}
         <span class="r-time">${icon('clock',13,2.2)} ${r.time}</span>
-        <span class="r-cat">${COVER_THEMES[theme].label}</span>
+        <span class="r-cat">${th.label}</span>
       </div>
       <div class="r-body">
         <h3 class="r-title">${r.title}</h3>
