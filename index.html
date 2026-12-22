@@ -164,13 +164,31 @@
   }
   .p-chip:active{transform:scale(.95)}
   .p-chip .em{
-    width:46px;height:46px;border-radius:14px;color:#ffd7c2;
-    background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
-    border:1px solid rgba(255,255,255,.08);
+    position:relative;width:44px;height:44px;border-radius:50%;color:var(--cat,#ffd7c2);
+    background:radial-gradient(circle at 32% 26%,var(--cat-soft,rgba(255,255,255,.14)),rgba(255,255,255,.035) 74%);
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 14px rgba(0,0,0,.22);
     display:grid;place-items:center;
     transition:background .18s, color .18s, transform .18s;
   }
   .p-chip .em svg{width:26px;height:26px}
+  .p-chip .em .p-photo{
+    position:absolute;inset:0;width:44px;height:44px;object-fit:contain;display:block;
+    opacity:0;transform:scale(.9);
+    transition:opacity .26s ease,transform .26s ease;
+    filter:drop-shadow(0 3px 7px rgba(0,0,0,.34));
+  }
+  .p-chip .em.has-photo .p-photo{opacity:1;transform:none}
+  .p-chip .em.no-photo .p-photo{display:none}
+  .p-chip .em .p-fallback{display:none;width:26px;height:26px}
+  .p-chip .em.no-photo .p-fallback{
+    display:grid;place-items:center;color:var(--cat,#ffd7c2);
+    animation:chipIcon .3s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes chipIcon{
+    from{opacity:0;transform:scale(.56) rotate(-10deg)}
+    to{opacity:1;transform:none}
+  }
   .p-chip .nm{
     font-size:11.8px;font-weight:600;line-height:1.2;color:#e5e9f5;
     word-break:break-word;hyphens:auto;
@@ -351,7 +369,7 @@
       <h1>FridgeChef</h1>
       <p>Что приготовить из того, что есть</p>
     </div>
-    <div class="have-badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.2C4 6.5 7.2 3.5 12 3.5s8 3 8 6.7c0 4.6-4.2 6.6-6.2 9.4-.8 1.1-2.8 1.1-3.6 0C8.2 16.8 4 14.8 4 10.2Z"/><path d="M12 3.5c.2-1.5 1.2-2.4 2.7-2.6"/><path d="M9.2 10.6c.5 1.7 1.6 3 3.1 3.8"/></svg> <b id="haveCount">0</b> из 70</div>
+    <div class="have-badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.2C4 6.5 7.2 3.5 12 3.5s8 3 8 6.7c0 4.6-4.2 6.6-6.2 9.4-.8 1.1-2.8 1.1-3.6 0C8.2 16.8 4 14.8 4 10.2Z"/><path d="M12 3.5c.2-1.5 1.2-2.4 2.7-2.6"/><path d="M9.2 10.6c.5 1.7 1.6 3 3.1 3.8"/></svg> <b id="haveCount">0</b> из 120</div>
   </div>
   <div class="search">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -479,11 +497,40 @@ const ICON_PATHS = {
   ice:'M7.4 10.3c-.3-3 .9-6 3.4-7.4C13 1.6 15.9 2.4 17.3 4.5c1.2 1.8 1.2 4.2 0 6-1.4 2.1-4.3 2.9-6.5 1.6-1.9-1.1-3.1-1-3.4-1.8Zm0 0c2.9 3.1 6.2 4.9 9.3 5.2-.2 1.4-1.2 2.6-2.6 3L12 21.8l-2.1 1.4c-1.4-.4-2.4-1.6-2.6-3 2.9-.5 5.4-1.9 7.4-4.1',
   cake:'M5.5 20.5v-6.3c0-.8.7-1.5 1.5-1.5h10c.8 0 1.5.7 1.5 1.5v6.3M5.5 12.7h13M3.8 12.7h16.4c.8 0 1.4-.6 1.4-1.4 0-1.5-1.2-2.7-2.7-2.7-1 0-1.9.5-2.4 1.3-.8-1.2-2.2-2-3.7-2-1.6 0-3 .8-3.8 2-.6-.8-1.4-1.3-2.4-1.3-1.5 0-2.7 1.2-2.7 2.7 0 .8.6 1.4 1.4 1.4ZM12 7.9V4.8m-2.4 1.4 2.4-2.4 2.4 2.4',
   plate:'M4.5 12a7.5 7.5 0 1 0 15 0 7.5 7.5 0 0 0-15 0Zm4.2 0a3.3 3.3 0 1 0 6.6 0 3.3 3.3 0 0 0-6.6 0ZM3 4.5l1.8 2.7M21 4.5l-1.8 2.7',
-  stew:'M4.5 10.5h15c0 5-3.3 8.5-7.5 8.5s-7.5-3.5-7.5-8.5Zm2.3-3.1 4.2 1.6 3.4-2.2 2.8 2.2M3.8 20.8h16.4'
+  stew:'M4.5 10.5h15c0 5-3.3 8.5-7.5 8.5s-7.5-3.5-7.5-8.5Zm2.3-3.1 4.2 1.6 3.4-2.2 2.8 2.2M3.8 20.8h16.4',
+  beetroot:'M12 20.8c-3.6 0-6-2.5-6-5.8 0-2.3 1.5-4.2 3.7-5.1-.4-1.5-.1-3 1-4.2 1.2-1.3 3.1-1.8 4.9-1.2 1 .3 1.8 1 2.2 2 .4 1.1.1 2.3-.7 3.2 1.7.9 2.9 2.7 2.9 4.7 0 3.3-3.3 6.4-8 6.4Zm-3.2-5.4c.8 1.5 2.2 2.7 3.8 3.1M9.8 5.7c.8-1.5 2.4-2.5 4.2-2.5m-8.6 2.8c1.2-.2 2.4.3 3.1 1.3m9.3.4c-1.1-.2-2.1-.9-2.7-1.9',
+  radish:'M12 20.5c-4 0-6.8-2.6-6.8-6 0-2.7 2-5 4.8-5.6.2-1.8 1.3-3.3 2.9-4 1.5-.6 3.2-.2 4.2 1 .9 1.1 1 2.7.3 4 1.8.9 3 2.8 3 4.9 0 3.2-3.4 5.7-8.4 5.7Zm-3.1-5.1c.9 1.4 2.3 2.5 3.9 3m-4.4-7.6c-1.4-.4-2.9-.2-4.2.6m13.4-.9c1.3-.5 2.8-.4 4 .3',
+  celery:'M12 21c-2.8 0-5-2.2-5-5 0-2.3 1.5-4.3 3.7-4.9-.2-2.2.8-4.4 2.7-5.7 1.6-1.1 3.8-1 5.3.3 1.4 1.2 1.9 3.2 1.3 5 .9 1 1.4 2.3 1.4 3.7 0 2.9-2.3 5.2-5.2 5.2H12Zm-2.6-9.2c-.6 1.1-.6 2.4-.1 3.5m5.4-8.9c.1 1.1-.3 2.2-1.1 3m-7.8 2.1c1 .7 2.3 1 3.6.8m6.1-2.6c1.3-.2 2.6.1 3.7.8',
+  spinach:'M12 20.8c-3.9 0-6.8-2.7-6.8-6.3 0-2.8 2-5.2 4.8-5.9.2-1.9 1.4-3.6 3.1-4.4 1.8-.8 3.9-.4 5.3.9 1.3 1.2 1.8 3.1 1.3 4.9 1.7 1 2.9 2.9 2.9 4.9 0 3.4-3.2 5.9-7.1 5.9h-3.5Zm-2-5.6c.8 1.3 2.1 2.3 3.7 2.7m-3.3-9.1c-.4 1.6-.2 3.2.6 4.6m7.1-.6c.8-1.3 1-2.8.7-4.2',
+  cauliflower:'M12 12.5c2.2-1.6 5.3-1.3 7.2.7 1.7 1.8 1.9 4.5.5 6.5-1.2 1.8-3.5 2.7-5.7 2.2-.7 1-1.9 1.6-3.2 1.6-1.5 0-2.9-.8-3.6-2-2.1.3-4.3-.8-5.3-2.7-1-1.9-.6-4.3.9-5.8 1.7-1.7 4.4-2.1 6.5-1.1.6-1.2 1.7-2.1 3-2.4Z',
+  pumpkin:'M12 6.2c3.6 0 6.5 3 6.5 6.8 0 4-3.4 7.7-7.7 7.7S4.1 17 4.1 13c0-3.8 3-6.8 6.7-6.8h1.2Zm-1.1.3c-.5-1.1-.4-2.3.3-3.3 1.3-.3 2.7 0 3.8.8-.8.8-1.9 1.3-3.1 1.4m-1 1.1c0 3.5-.4 7-1.4 10.4m3.4-10.4c0 3.5.4 7 1.4 10.4M6.9 8.5c.5 3 .4 6.1-.3 9',
+  avocado:'M12 4.2c3.3 0 6 2.7 6.2 6 .2 3.4-1.7 6.7-4.8 8.1-1.4.6-2.9.5-4.2-.2-2.6-1.4-4.2-4.3-4-7.3.2-3.3 3.2-6.3 6.8-6.6ZM12 13.8c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3Zm0 0c-1 .1-1.8.9-1.9 1.9M10.5 7.5c.4 1 .5 2.1.3 3.2m3.7-3.2c-.4 1-.5 2.1-.3 3.2',
+  mango:'M12 5.5c3.3 0 6 2.7 6 6.1 0 3.9-3.2 7.2-7.2 7.2-3.2 0-5.9-2.3-6.4-5.4-.4-2.5.7-5 2.8-6.4 1.4-1 3.1-1.5 4.8-1.5Zm-2.2 2.2c1.3-.7 2.8-1 4.3-1m-9.8 6.6c1.1 1.9 2.9 3.3 5 3.9m2.4-13.7c-.5-1.1-1.5-1.9-2.8-2.2-.6 1-.6 2.2.1 3.2m2.8-1.2c.8.4 1.4 1.1 1.7 2',
+  pomegranate:'M12 6.5c1.3-1.2 3-1.8 4.8-1.6 2.9.3 5.2 2.7 5.2 5.6 0 4.3-3.9 9.5-8 10.9-1.2.4-2.5.4-3.7 0C6.4 20 2.5 14.8 2.5 10.5c0-2.9 2.3-5.3 5.2-5.6 1.6-.2 3.1.3 4.3 1.6Zm0 0c-.1-1.5-.9-2.8-2.2-3.6 1.6-1 3.6-1 5.2 0-1 .6-1.8 1.6-2.2 2.8m-2.9 5.5c.5 1.2 1.5 2.2 2.8 2.6m-5-1.2c.4 1.1 1.2 2 2.3 2.5',
+  cherry:'M12 8.5c1.9 0 3.4 1.5 3.4 3.4S13.9 15.3 12 15.3s-3.4-1.5-3.4-3.4S10.1 8.5 12 8.5Zm-3.4 0c0 1.9-1.5 3.4-3.4 3.4S1.8 10.4 1.8 8.5 3.3 5.1 5.2 5.1s3.4 1.5 3.4 3.4Zm.1 3.3c.6-.6 1.4-.9 2.3-.9m-2.2-5.4c-.6-.9-1.6-1.5-2.7-1.8-.5 1-.4 2.2.3 3.1M9.9 10.9c.3 1.8.2 3.6-.3 5.3m5.8-7.7c-.9.1-1.8.6-2.3 1.4',
+  raspberry:'M12 4.5c2.3 0 4.2 1.9 4.2 4.2s-1.9 4.2-4.2 4.2-4.2-1.9-4.2-4.2S9.7 4.5 12 4.5Zm-2.3 3.2c.7.7 1.5 1 2.3 1s1.6-.3 2.3-1m-4.3 3.4c.6.5 1.3.8 2 .8s1.4-.3 2-.8m-3.2-7.9c-.8.4-1.4 1.1-1.7 2m7.1-2c.3.9.2 1.9-.3 2.7',
+  blueberry:'M10.5 8.5c2.6 0 4.7 2.1 4.7 4.7s-2.1 4.7-4.7 4.7S5.8 15.8 5.8 13.2s2.1-4.7 4.7-4.7Zm0 0c-1.6.2-3 .7-4.3 1.6m4.3-1.6c1.3.9 2.7 1.4 4.3 1.6m-4.3-1.6c.1-1.6.9-3.1 2.2-4-.6 1.4-1.3 2.7-2.2 4Zm-2.1 3.7c.6.2 1.3.4 2 .4s1.4-.2 2-.4M12 15.8h1.2',
+  turkey:'M12 4.5c3.6 0 6.5 2.9 6.5 6.5 0 2.1-1 4-2.6 5.2.1 1.5-.5 3-1.7 3.9-1.3 1-3.1 1.2-4.6.6-1.9-.8-3.1-2.6-3.1-4.7-1.6-1.2-2.6-3-2.6-5.1 0-3.6 2.9-6.4 6.5-6.4h1.6Zm-1.4 2.2c.6.5 1.4.8 2.2.8s1.6-.3 2.2-.8m-6.3 5.2c.9.6 2 1 3.1 1s2.2-.4 3.1-1',
+  duck:'M9.3 7.2c1.9-1.8 4.7-2.3 7.1-1.3 1.8.8 3 2.5 3.1 4.5.1 2.1-1.2 4-3.1 4.8l-3.5 1.5c-1 .4-2.1.3-3-.3-1.7-1.1-2.7-3.2-2.6-5.3.1-1.5.8-3 2-3.9ZM8.8 10.2c.5.4 1.1.6 1.7.6s1.2-.2 1.7-.6m7.6 1.1c-.7-.2-1.5-.1-2.2.3M7.5 17.2c2.2-.8 4.6-.8 6.8 0M6.8 20.2h10.4',
+  prawns:'M7.5 4.5c2.8-1.2 6.1-.7 8.5 1.3 2.1 1.8 3 4.6 2.2 7.2-.7 2.3-2.7 4-5.1 4.5-2.5.5-5.1-.3-7-2-2-1.9-2.8-4.8-2-7.4.5-1.6 1.8-2.9 3.4-3.6Zm3.2 5.3c.8.8 1.9 1.2 3 1.1M8.8 12.8c.6 1.4 1.8 2.5 3.2 3m-3.4-9.4c.5 1.1 1.3 2 2.4 2.6m2.8-2c.4-1 .3-2.1-.3-3m-8.9 5.4c1.3.3 2.7.2 4-.3',
+  squid:'M12 3.5c2.7 2.3 4.3 5.7 4.3 9.2 0 2.1-.8 4.2-2.2 5.8-.8.9-1.9 1.5-3.1 1.5s-2.3-.6-3.1-1.5c-1.4-1.6-2.2-3.7-2.2-5.8 0-3.5 1.6-6.9 4.3-9.2Zm-2.8 8.2c.8.5 1.8.8 2.8.8s2-.3 2.8-.8m-5.9 3.2c.9.5 2 .8 3.1.8s2.2-.3 3.1-.8m-4.9-9.1c.4 1.3.4 2.7 0 4m4.9-4c-.4 1.3-.4 2.7 0 4',
+  tuna:'M4.5 12c2.4-3.3 6-5.4 10-5.4 2.8 0 5.4 1 7.3 2.8-1 .7-1.7 1.5-2 2.6-.3 1.2 0 2.4.7 3.4-2.1 1.9-4.8 3-7.6 3-3.2 0-6.2-1.3-8.4-3.6M4.5 12c0 2 .3 3.9 1 5.7.9-1.3 2.3-2.1 3.9-2.4M8.2 9.8c.4.4 1 .4 1.3 0m8.1 1.8c.6-.8 1.6-1.3 2.7-1.4-.3 1-.9 1.9-1.8 2.5',
+  mozzarella:'M5.5 15.5c.3-3.8 2.9-7 6.7-7.8 2.2-.5 4.5.2 6.1 1.9 1.4 1.5 1.8 3.6 1.1 5.4-.9 2.2-3.2 3.7-5.7 3.9-2.7.2-5.4-.6-7.5-2.2-.5-.4-.7-.8-.7-1.2Zm3.6-4.8c.9.4 1.9.6 2.9.5m3.3 3.3c.4.8 1 1.4 1.8 1.8',
+  chickpeas:'M8.2 6.9c1.5-1.3 3.6-1.6 5.4-.8 1.7.8 2.8 2.5 2.8 4.4 0 1.4-.7 2.7-1.8 3.5.4 1.3 0 2.8-1 3.8-1.1 1.1-2.8 1.4-4.2.8C7.9 17.9 7 16.4 7.1 14.8c.1-1.3.8-2.5 1.9-3.1-.8-1.5-.6-3.4.6-4.8Zm2.1 6.4c1 .7 2.2 1 3.4.8m-3.4-6.3c.5-.6 1.2-1 2-1.2',
+  lentils:'M6.2 12c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5-2 4.5-4.5 4.5S6.2 14.5 6.2 12Zm8.3-5.3c.7.6 1.2 1.4 1.4 2.3m-9.7 4c-.2-.8-.1-1.7.3-2.4m4.2-2.1c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2Zm2.5 5.1c.5.9 1.2 1.6 2.1 2.1m-6.5-.9c-.9.5-1.7 1.2-2.2 2.1',
+  beans:'M12 4.2c2.6 0 4.7 2.1 4.7 4.7 0 1.9-1.2 3.6-2.9 4.3.5.9.7 2 .5 3-.4 2-2.3 3.5-4.5 3.5S5.7 18.2 5.3 16.2c-.2-1 .1-2.1.7-2.9-1.4-.8-2.3-2.3-2.3-4 0-2.6 2.1-4.7 4.7-4.7h3.6Zm-1.4 3.1c1.3 0 2.4 1.1 2.4 2.4s-1.1 2.4-2.4 2.4S8.2 11 8.2 9.7s1.1-2.4 2.4-2.4Zm-1 7.2c.8-.6 1.7-.9 2.7-.9s1.9.3 2.7.9',
+  mustard:'M8.8 6.2h6.4l.8 2.3v10.7c0 .9-.7 1.6-1.6 1.6H9.6c-.9 0-1.6-.7-1.6-1.6V8.5l.8-2.3Zm1.8 5.1c.5 1.5 1.3 2.8 2.5 3.8',
+  raisins:'M9.5 6.2c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3Zm5.5 1.3c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3Zm-5.5 5.2c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3Zm5.5 1.3c1.4 0 2.5 1.1 2.5 2.5s-1.1 2.5-2.5 2.5-2.5-1.1-2.5-2.5S13.6 14 15 14Zm-2.5-8.8c.8.8 1.2 1.9 1.2 3',
+  apricot:'M12 6.8c2.9 0 5.3 2.4 5.3 5.3 0 3.6-3.1 7.3-6.9 7.8-1.3.2-2.6-.1-3.7-.8-1.9-1.2-3-3.3-2.8-5.5.2-2.7 2.2-5 4.9-5.5 1-.2 2.1-.2 3.2-.3Zm0 0c-.5-1.9-2-3.3-4-3.7m4 3.7c2 .4 3.5 1.8 4 3.7M9.8 11.5c.7.8 1.2 1.8 1.4 2.9',
+  prune:'M12 5.8c2.8 0 5.1 2.3 5.1 5.1 0 3.5-2.9 6.8-6.6 7.7-1.2.3-2.5.1-3.6-.5-2-1-3.3-3.1-3.3-5.4 0-2.8 2.3-5.1 5.1-5.1h3.3Zm-1.1 3.4c1 0 1.9.9 1.9 1.9s-.9 1.9-1.9 1.9-1.9-.9-1.9-1.9.9-1.9 1.9-1.9Zm2.5 4.4c.7.6 1.2 1.4 1.4 2.3m-6.2-.8c-.6.5-1.1 1.2-1.4 2',
+  seeds:'M8 7.2c1.9-1.1 4.3-.7 5.8.9 1.4 1.5 1.7 3.7.8 5.5-1 2-3.3 3.1-5.5 2.7-2-.4-3.6-2-3.9-4-.3-2 .8-4 3.2-5.3Zm1.2 3.9c1.2.3 2.2 1 2.8 2.1m-4-2.5c.9-.3 1.9-.3 2.8 0m4.2-2.9c.9.5 1.6 1.3 2 2.3m-7.3 4.7c.8-.6 1.8-1 2.8-1.1',
+  dumpling:'M6.2 14.8c-.3-3.4 1.2-6.8 4-8.8 1-1.4 2.8-2.2 4.6-2 1.9.2 3.5 1.4 4.2 3.2 1.4.8 2.3 2.2 2.4 3.8.1 1.7-.7 3.3-2.1 4.3-1.2.8-2.7 1.2-4.2 1-1 .6-2.2.9-3.4.8-1.5-.1-3-.7-4.1-1.7-.8-.7-1.3-1.6-1.4-2.6Zm3.1-.4c1.5 1 3.3 1.5 5.1 1.3m-6.2-5.9c.7.8 1.6 1.3 2.6 1.6m3.6-4.6c.3 1 .2 2-.3 2.9',
+  pastry:'M6.2 17.8c-1.2-3.4-.7-7.2 1.4-10.1.9-1.2 2.2-2 3.7-2.2 1.4-.2 2.8.2 3.9 1.1 2.4 1.9 3.6 5 3.2 8.1-.4 3-2.6 5.4-5.6 6.1-1 .2-2 .2-3 0-1.7-.3-3.1-1.4-3.6-3Z',
+  pineapple:'M9.5 8.2c.5-1.8 1.8-3.2 3.6-3.9 1.2-.5 2.6-.4 3.8.2-.9 1.2-2.1 2.1-3.5 2.6m-3.9-1.6c.8-.8 1.9-1.2 3-1.1-.4 1.3-1.2 2.4-2.4 3.1m1.4-.2c-.4-1.1-.3-2.3.3-3.3 1-.4 2.2-.3 3.2.3-.7 1-1.7 1.7-2.9 2M12 11.5c2.4 0 4.3 1.9 4.3 4.3S14.4 20.1 12 20.1 7.7 18.2 7.7 15.8 9.6 11.5 12 11.5Zm-2 3.1c.6.6 1.2.9 2 .9s1.4-.3 2-.9m-5.1-1.8c.5.5 1.1.9 1.8 1.2m2.2-1.2c.7-.3 1.3-.7 1.8-1.2'
 };
 const $svg=(s)=>document.querySelectorAll(s);
 const icon=(name,size=24,w=1.7)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name]||ICON_PATHS.all}"/></svg>`;
-const prodIcon = p => ICON_PATHS[p.e] ? p.e : ({Картофель:'potato',Морковь:'carrot',Помидоры:'tomato',Огурцы:'cucumber',Лук:'onion',Чеснок:'garlic',Капуста:'cabbage','Перец болгарский':'pepper',Брокколи:'broccoli',Кабачок:'cucumber',Баклажан:'eggplant',Зелень:'herbs',Яблоко:'apple',Банан:'banana',Апельсин:'orange',Лимон:'lemon',Груша:'pear',Клубника:'strawberry',Виноград:'grapes',Персик:'peach',Киви:'kiwi',Куриная:'chicken',Курица:'chicken',Фарш:'meat',Говядина:'meat',Свинина:'meat',Бекон:'bacon',Колбаса:'sausage',Сосиски:'sausage',Рыба:'fish',Сёмга:'salmon',Яйца:'egg',Молоко:'milk',Сметана:'sourcream',Сыр:'cheese',Творог:'cottage','Сливочное масло':'butter',Йогурт:'yogurt',Кефир:'kefir',Сливки:'cream',Пармезан:'cheese',Рис:'rice',Гречка:'wheat',Макароны:'pasta',Спагетти:'pasta',Овсянка:'oats',Мука:'wheat',Хлеб:'bread',Лаваш:'lavash',Кускус:'rice',Булгур:'wheat','Масло растительное':'oil',Соль:'salt',Сахар:'sugar','Томатная паста':'tomatoPaste',Майонез:'mayonnaise',Кетчуп:'ketchup','Соевый соус':'soy',Уксус:'vinegar',Мёд:'honey',Сгущёнка:'condensed','Грецкие орехи':'nut',Арахис:'peanut',Шоколад:'chocolate',Какао:'cocoa',Печенье:'cookie',Мороженое:'icecream','Замороженная кукуруза':'corn','Замороженный горошек':'peas',Грибы:'mushroom'}[p.n]||'all');
+const prodIcon = p => ICON_PATHS[p.e] ? p.e : ({Картофель:'potato',Морковь:'carrot',Помидоры:'tomato',Огурцы:'cucumber',Лук:'onion',Чеснок:'garlic',Капуста:'cabbage','Перец болгарский':'pepper',Брокколи:'broccoli',Кабачок:'cucumber',Баклажан:'eggplant',Зелень:'herbs',Яблоко:'apple',Банан:'banana',Апельсин:'orange',Лимон:'lemon',Груша:'pear',Клубника:'strawberry',Виноград:'grapes',Персик:'peach',Киви:'kiwi',Куриная:'chicken',Курица:'chicken',Фарш:'meat',Говядина:'meat',Свинина:'meat',Бекон:'bacon',Колбаса:'sausage',Сосиски:'sausage',Рыба:'fish',Сёмга:'salmon',Яйца:'egg',Молоко:'milk',Сметана:'sourcream',Сыр:'cheese',Творог:'cottage','Сливочное масло':'butter',Йогурт:'yogurt',Кефир:'kefir',Сливки:'cream',Пармезан:'cheese',Рис:'rice',Гречка:'wheat',Макароны:'pasta',Спагетти:'pasta',Овсянка:'oats',Мука:'wheat',Хлеб:'bread',Лаваш:'lavash',Кускус:'rice',Булгур:'wheat','Масло растительное':'oil',Соль:'salt',Сахар:'sugar','Томатная паста':'tomatoPaste',Майонез:'mayonnaise',Кетчуп:'ketchup','Соевый соус':'soy',Уксус:'vinegar',Мёд:'honey',Сгущёнка:'condensed','Грецкие орехи':'nut',Арахис:'peanut',Шоколад:'chocolate',Какао:'cocoa',Печенье:'cookie',Мороженое:'icecream','Замороженная кукуруза':'corn','Замороженный горошек':'peas',Грибы:'mushroom',Свёкла:'beetroot',Редис:'radish',Сельдерей:'celery',Шпинат:'spinach',Петрушка:'herbs',Укроп:'herbs','Зелёный лук':'onion','Цветная капуста':'cauliflower',Тыква:'pumpkin',Авокадо:'avocado',Манго:'mango',Гранат:'pomegranate',Вишня:'cherry',Малина:'raspberry',Черника:'blueberry',Индейка:'turkey',Утка:'duck',Печень:'meat',Креветки:'prawns',Кальмары:'squid',Тунец:'tuna',Скумбрия:'fish',Сельдь:'fish','Ряженка':'milk',Брынза:'cheese',Моцарелла:'mozzarella',Сулугуни:'cheese',Перловка:'wheat',Пшено:'wheat',Манка:'wheat',Нут:'chickpeas',Чечевица:'lentils',Фасоль:'beans',Горох:'peas',Лапша:'pasta',Батон:'bread',Сухари:'bread',Горчица:'mustard',Паприка:'pepper',Куркума:'pantryTab','Чёрный перец':'pantryTab','Лавровый лист':'herbs',Изюм:'raisins',Курага:'apricot',Чернослив:'prune',Семечки:'seeds',Пельмени:'dumpling',Вареники:'dumpling','Слоёное тесто':'pastry'}[p.n]||({veg:'cabbage',fruit:'apple',meat:'chicken',dairy:'milk',grain:'bread',pantry:'pantryTab',snack:'chocolate'}[p.c]||'all'));
 const catIcon = id => ({all:'all',veg:'cabbage',fruit:'apple',meat:'chicken',dairy:'milk',grain:'bread',pantry:'pantryTab',snack:'chocolate',recipes:'recipesTab'}[id]||'all');
 const dishIcon = (r)=>{
   const t=r.title.toLowerCase();
@@ -523,59 +570,59 @@ const COVER_THEMES={
 };
 const COVER_PHOTOS={
   breakfast:[
-    'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1525351484163-7529414344d8.jpg',
+    'https://www.themealdb.com/images/media/meals/1482049016688-2d3e1b311543.jpg',
+    'https://www.themealdb.com/images/media/meals/1546069901-ba9599a7e63c.jpg'
   ],
   soup:[
-    'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1603105037880-880cd4edfb0d?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1547592180-85f173990554.jpg',
+    'https://www.themealdb.com/images/media/meals/1547592166-23ac45744acd.jpg',
+    'https://www.themealdb.com/images/media/meals/1548944855-8a2be1e3e63.jpg'
   ],
   meat:[
-    'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1544025162-d76694265947.jpg',
+    'https://www.themealdb.com/images/media/meals/1598515214211-89d3c73ae83b.jpg',
+    'https://www.themealdb.com/images/media/meals/1604908176997-125f25cc6f3d.jpg'
   ],
   fish:[
-    'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1467003909585-2f8a72700288.jpg',
+    'https://www.themealdb.com/images/media/meals/1519708227418-c8fd9a32b7a2.jpg',
+    'https://www.themealdb.com/images/media/meals/1580476262798-bddd9f4b7369.jpg'
   ],
   salad:[
-    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1512621776951-a57141f2eefd.jpg',
+    'https://www.themealdb.com/images/media/meals/1540189549336-e6e99c3679fe.jpg',
+    'https://www.themealdb.com/images/media/meals/1540420773420-3366772f4999.jpg'
   ],
   dessert:[
-    'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1551024506-0bccd828d307.jpg',
+    'https://www.themealdb.com/images/media/meals/1563729784474-d77dbb933a9e.jpg',
+    'https://www.themealdb.com/images/media/meals/1488477181946-6428a0291777.jpg'
   ],
   pasta:[
-    'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1551183053-bf91a1d81141.jpg',
+    'https://www.themealdb.com/images/media/meals/1621996346565-e3dbc646d9a9.jpg',
+    'https://www.themealdb.com/images/media/meals/1473093295043-cdd812d0e601.jpg'
   ],
   drink:[
-    'https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1610970881699-44a5587cabec?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1505252585461-04db1eb84625.jpg',
+    'https://www.themealdb.com/images/media/meals/1553530666-ba11a7da3888.jpg',
+    'https://www.themealdb.com/images/media/meals/1610970881699-44a5587cabec.jpg'
   ],
   roll:[
-    'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1579871494447-9811cf80d66c.jpg',
+    'https://www.themealdb.com/images/media/meals/1553621042-f6e147245754.jpg',
+    'https://www.themealdb.com/images/media/meals/1617196034796-73dfa7b1fd56.jpg'
   ],
   pancake:[
-    'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1567620905732-2d1ec7ab7445.jpg',
+    'https://www.themealdb.com/images/media/meals/1528207776546-365bb710ee93.jpg',
+    'https://www.themealdb.com/images/media/meals/1504754524776-8f4f37790ca0.jpg'
   ],
   default:[
-    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=70',
-    'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=70'
+    'https://www.themealdb.com/images/media/meals/1504674900247-0877df9cc836.jpg',
+    'https://www.themealdb.com/images/media/meals/1546069901-ba9599a7e63c.jpg',
+    'https://www.themealdb.com/images/media/meals/1498837167922-ddd27525d352.jpg'
   ]
 };
 function hashSeed(str){
@@ -607,9 +654,43 @@ function coverTheme(r){
   return 'default';
 }
 window.__icon=icon; window.__prodIcon=prodIcon; window.__catIcon=catIcon; window.__coverSVG=coverSVG; window.__coverTheme=coverTheme; window.__dishIcon=dishIcon;
-/* ---------- Data: 70 продуктов по категориям ---------- */
+/* ---------- Фото продуктов: TheMealDB ingredients (прямые ссылки) ---------- */
+const ING_BASE = 'https://www.themealdb.com/images/ingredients/';
+const ING_EN = {
+  'Картофель':'Potato','Морковь':'Carrots','Помидоры':'Tomato','Огурцы':'Cucumber','Лук':'Onion','Чеснок':'Garlic','Капуста':'Cabbage','Перец болгарский':'Bell%20Pepper','Брокколи':'Broccoli','Кабачок':'Zucchini','Баклажан':'Aubergine','Зелень':'Parsley',
+  'Яблоко':'Apple','Банан':'Banana','Апельсин':'Orange','Лимон':'Lemon','Груша':'Pear','Клубника':'Strawberry','Виноград':'Grapes','Персик':'Peach','Киви':'Kiwi',
+  'Куриная грудка':'Chicken%20Breast','Курица':'Chicken','Фарш':'Minced%20Meat','Говядина':'Beef','Свинина':'Pork','Бекон':'Bacon','Колбаса':'Sausage','Сосиски':'Hot%20Dog','Рыба':'Fish','Сёмга':'Salmon',
+  'Яйца':'Egg','Молоко':'Milk','Сметана':'Sour%20Cream','Сыр':'Cheese','Творог':'Cottage%20Cheese','Сливочное масло':'Butter','Йогурт':'Yoghurt','Кефир':'Kefir','Сливки':'Cream','Пармезан':'Parmesan',
+  'Рис':'Rice','Гречка':'Buckwheat','Макароны':'Pasta','Спагетти':'Spaghetti','Овсянка':'Oats','Мука':'Flour','Хлеб':'Bread','Лаваш':'Flatbread','Кускус':'Couscous','Булгур':'Bulgur%20Wheat',
+  'Масло растительное':'Olive%20Oil','Соль':'Salt','Сахар':'Sugar','Томатная паста':'Tomato%20Paste','Майонез':'Mayonnaise','Кетчуп':'Ketchup','Соевый соус':'Soy%20Sauce','Уксус':'Vinegar','Мёд':'Honey','Сгущёнка':'Condensed%20Milk',
+  'Грецкие орехи':'Walnuts','Арахис':'Peanuts','Шоколад':'Chocolate','Какао':'Cocoa','Печенье':'Cookies','Мороженое':'Ice%20Cream','Замороженная кукуруза':'Sweetcorn','Замороженный горошек':'Peas','Грибы':'Mushroom',
+  'Свёкла':'Beetroot','Редис':'Radish','Сельдерей':'Celery','Шпинат':'Spinach','Петрушка':'Parsley','Укроп':'Dill','Зелёный лук':'Spring%20Onion','Цветная капуста':'Cauliflower','Тыква':'Pumpkin','Авокадо':'Avocado','Манго':'Mango','Ананас':'Pineapple','Гранат':'Pomegranate','Вишня':'Cherries','Малина':'Raspberries','Черника':'Blueberries',
+  'Индейка':'Turkey','Утка':'Duck','Печень':'Liver','Креветки':'Prawns','Кальмары':'Squid','Тунец':'Tuna','Скумбрия':'Mackerel','Сельдь':'Herring',
+  'Ряженка':'Fermented%20Milk','Брынза':'Feta','Моцарелла':'Mozzarella','Сулугуни':'Suluguni',
+  'Перловка':'Barley','Пшено':'Millet','Манка':'Semolina','Нут':'Chickpeas','Чечевица':'Lentils','Фасоль':'Kidney%20Beans','Горох':'Peas','Лапша':'Noodles','Батон':'Baguette','Сухари':'Breadcrumbs',
+  'Горчица':'Mustard','Паприка':'Paprika','Куркума':'Turmeric','Чёрный перец':'Black%20Pepper','Лавровый лист':'Bay%20Leaf','Изюм':'Raisins','Курага':'Apricots','Чернослив':'Prunes','Семечки':'Sunflower%20Seeds','Пельмени':'Dumplings','Вареники':'Pierogi','Слоёное тесто':'Puff%20Pastry'
+};
+const CAT_STYLE = {
+  veg:{c:'#7ee08a',s:'rgba(34,201,139,.22)'},
+  fruit:{c:'#ffb3c8',s:'rgba(219,39,119,.2)'},
+  meat:{c:'#ffad8a',s:'rgba(255,106,61,.2)'},
+  dairy:{c:'#bfe0ff',s:'rgba(47,128,237,.2)'},
+  grain:{c:'#ffe19a',s:'rgba(245,158,11,.2)'},
+  pantry:{c:'#d8c8ff',s:'rgba(124,58,237,.2)'},
+  snack:{c:'#ffb9c8',s:'rgba(225,29,72,.18)'}
+};
+function prodPhotoSrc(p){
+  const en = ING_EN[p.n];
+  return en ? ING_BASE + en + '-Small.png' : '';
+}
+function prodImgHtml(p){
+  const src = prodPhotoSrc(p);
+  const fallback = icon(prodIcon(p),26,1.55);
+  return `<span class="p-fallback">${fallback}</span>` + (src ? `<img class="p-photo" src="${src}" alt="" width="44" height="44" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.closest('.em').classList.add('has-photo')" onerror="this.onerror=null;this.closest('.em').classList.remove('has-photo');this.closest('.em').classList.add('no-photo')">` : '');
+}
+/* ---------- Data: 120 продуктов по категориям ---------- */
 const PRODUCTS = [
-  // Овощи и зелень (12)
+  // Овощи и зелень (21)
   {n:'Картофель', e:'🥔', c:'veg'},
   {n:'Морковь', e:'🥕', c:'veg'},
   {n:'Помидоры', e:'🍅', c:'veg'},
@@ -622,7 +703,16 @@ const PRODUCTS = [
   {n:'Кабачок', e:'🥒', c:'veg'},
   {n:'Баклажан', e:'🍆', c:'veg'},
   {n:'Зелень', e:'🌿', c:'veg'},
-  // Фрукты и ягоды (9)
+  {n:'Свёкла', e:'🫜', c:'veg'},
+  {n:'Редис', e:'🫜', c:'veg'},
+  {n:'Сельдерей', e:'🥬', c:'veg'},
+  {n:'Шпинат', e:'🥬', c:'veg'},
+  {n:'Петрушка', e:'🌿', c:'veg'},
+  {n:'Укроп', e:'🌿', c:'veg'},
+  {n:'Зелёный лук', e:'🧅', c:'veg'},
+  {n:'Цветная капуста', e:'🥦', c:'veg'},
+  {n:'Тыква', e:'🎃', c:'veg'},
+  // Фрукты и ягоды (15)
   {n:'Яблоко', e:'🍎', c:'fruit'},
   {n:'Банан', e:'🍌', c:'fruit'},
   {n:'Апельсин', e:'🍊', c:'fruit'},
@@ -632,7 +722,13 @@ const PRODUCTS = [
   {n:'Виноград', e:'🍇', c:'fruit'},
   {n:'Персик', e:'🍑', c:'fruit'},
   {n:'Киви', e:'🥝', c:'fruit'},
-  // Мясо, рыба, птица (10)
+  {n:'Вишня', e:'🍒', c:'fruit'},
+  {n:'Малина', e:'🫐', c:'fruit'},
+  {n:'Черника', e:'🫐', c:'fruit'},
+  {n:'Гранат', e:'🍎', c:'fruit'},
+  {n:'Манго', e:'🥭', c:'fruit'},
+  {n:'Ананас', e:'🍍', c:'fruit'},
+  // Мясо, рыба, птица (18)
   {n:'Куриная грудка', e:'🍗', c:'meat'},
   {n:'Курица', e:'🍗', c:'meat'},
   {n:'Фарш', e:'🥩', c:'meat'},
@@ -643,7 +739,15 @@ const PRODUCTS = [
   {n:'Сосиски', e:'🌭', c:'meat'},
   {n:'Рыба', e:'🐟', c:'meat'},
   {n:'Сёмга', e:'🍣', c:'meat'},
-  // Молочные продукты и яйца (10)
+  {n:'Индейка', e:'🍗', c:'meat'},
+  {n:'Утка', e:'🦆', c:'meat'},
+  {n:'Печень', e:'🥩', c:'meat'},
+  {n:'Креветки', e:'🦐', c:'meat'},
+  {n:'Кальмары', e:'🦑', c:'meat'},
+  {n:'Тунец', e:'🐟', c:'meat'},
+  {n:'Скумбрия', e:'🐟', c:'meat'},
+  {n:'Сельдь', e:'🐟', c:'meat'},
+  // Молочные продукты и яйца (14)
   {n:'Яйца', e:'🥚', c:'dairy'},
   {n:'Молоко', e:'🥛', c:'dairy'},
   {n:'Сметана', e:'🥣', c:'dairy'},
@@ -654,7 +758,11 @@ const PRODUCTS = [
   {n:'Кефир', e:'🥛', c:'dairy'},
   {n:'Сливки', e:'🥛', c:'dairy'},
   {n:'Пармезан', e:'🧀', c:'dairy'},
-  // Крупы, макароны, хлеб (10)
+  {n:'Ряженка', e:'🥛', c:'dairy'},
+  {n:'Брынза', e:'🧀', c:'dairy'},
+  {n:'Моцарелла', e:'🧀', c:'dairy'},
+  {n:'Сулугуни', e:'🧀', c:'dairy'},
+  // Крупы, макароны, хлеб (20)
   {n:'Рис', e:'🍚', c:'grain'},
   {n:'Гречка', e:'🌾', c:'grain'},
   {n:'Макароны', e:'🍝', c:'grain'},
@@ -665,7 +773,17 @@ const PRODUCTS = [
   {n:'Лаваш', e:'🫓', c:'grain'},
   {n:'Кускус', e:'🌾', c:'grain'},
   {n:'Булгур', e:'🌾', c:'grain'},
-  // Бакалея и соусы (10)
+  {n:'Перловка', e:'🌾', c:'grain'},
+  {n:'Пшено', e:'🌾', c:'grain'},
+  {n:'Манка', e:'🌾', c:'grain'},
+  {n:'Нут', e:'🫘', c:'grain'},
+  {n:'Чечевица', e:'🫘', c:'grain'},
+  {n:'Фасоль', e:'🫘', c:'grain'},
+  {n:'Горох', e:'🫛', c:'grain'},
+  {n:'Лапша', e:'🍜', c:'grain'},
+  {n:'Батон', e:'🥖', c:'grain'},
+  {n:'Сухари', e:'🍞', c:'grain'},
+  // Бакалея и соусы (16)
   {n:'Масло растительное', e:'🫒', c:'pantry'},
   {n:'Соль', e:'🧂', c:'pantry'},
   {n:'Сахар', e:'🍬', c:'pantry'},
@@ -676,7 +794,13 @@ const PRODUCTS = [
   {n:'Уксус', e:'🍶', c:'pantry'},
   {n:'Мёд', e:'🍯', c:'pantry'},
   {n:'Сгущёнка', e:'🥛', c:'pantry'},
-  // Орехи, сладости, заморозка (9)
+  {n:'Горчица', e:'🫙', c:'pantry'},
+  {n:'Паприка', e:'🌶️', c:'pantry'},
+  {n:'Куркума', e:'🫙', c:'pantry'},
+  {n:'Чёрный перец', e:'🧂', c:'pantry'},
+  {n:'Лавровый лист', e:'🍃', c:'pantry'},
+  {n:'Семечки', e:'🌻', c:'pantry'},
+  // Орехи, сладости, заморозка (16)
   {n:'Грецкие орехи', e:'🥜', c:'snack'},
   {n:'Арахис', e:'🥜', c:'snack'},
   {n:'Шоколад', e:'🍫', c:'snack'},
@@ -686,6 +810,13 @@ const PRODUCTS = [
   {n:'Замороженная кукуруза', e:'🌽', c:'snack'},
   {n:'Замороженный горошек', e:'🫛', c:'snack'},
   {n:'Грибы', e:'🍄', c:'snack'},
+  {n:'Изюм', e:'🍇', c:'snack'},
+  {n:'Курага', e:'🍑', c:'snack'},
+  {n:'Чернослив', e:'🫐', c:'snack'},
+  {n:'Авокадо', e:'🥑', c:'snack'},
+  {n:'Пельмени', e:'🥟', c:'snack'},
+  {n:'Вареники', e:'🥟', c:'snack'},
+  {n:'Слоёное тесто', e:'🥐', c:'snack'},
 ];
 
 const CATS = [
@@ -1511,9 +1642,10 @@ function renderProducts(){
   grid.innerHTML = list.map(p => {
     const idx = PRODUCTS.indexOf(p);
     const on = have.has(p.n);
+    const st = CAT_STYLE[p.c] || CAT_STYLE.grain;
     return `<button class="p-chip ${on ? 'on' : ''}" data-idx="${idx}" aria-pressed="${on}">
       <span class="check">${icon('check',12,3)}</span>
-      <span class="em">${icon(prodIcon(p),26,1.55)}</span>
+      <span class="em" style="--cat:${st.c};--cat-soft:${st.s}">${prodImgHtml(p)}</span>
       <span class="nm">${p.n}</span>
     </button>`;
   }).join('');
