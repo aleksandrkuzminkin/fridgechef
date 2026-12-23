@@ -56,7 +56,7 @@
   .top{
     position:relative;z-index:5;
     padding:18px 18px 12px;
-    padding-top: max(28px, env(safe-area-inset-top));
+    padding-top: max(34px, env(safe-area-inset-top));
   }
   .top-row{display:flex;align-items:center;gap:12px}
   .logo{
@@ -570,59 +570,37 @@ const COVER_THEMES={
 };
 const COVER_PHOTOS={
   breakfast:[
-    'https://www.themealdb.com/images/media/meals/1525351484163-7529414344d8.jpg',
-    'https://www.themealdb.com/images/media/meals/1482049016688-2d3e1b311543.jpg',
-    'https://www.themealdb.com/images/media/meals/1546069901-ba9599a7e63c.jpg'
+    'https://www.themealdb.com/images/media/meals/1550441882.jpg'
   ],
   soup:[
-    'https://www.themealdb.com/images/media/meals/1547592180-85f173990554.jpg',
-    'https://www.themealdb.com/images/media/meals/1547592166-23ac45744acd.jpg',
-    'https://www.themealdb.com/images/media/meals/1548944855-8a2be1e3e63.jpg'
+    'https://www.themealdb.com/images/media/meals/1529446352.jpg'
   ],
   meat:[
-    'https://www.themealdb.com/images/media/meals/1544025162-d76694265947.jpg',
-    'https://www.themealdb.com/images/media/meals/1598515214211-89d3c73ae83b.jpg',
-    'https://www.themealdb.com/images/media/meals/1604908176997-125f25cc6f3d.jpg'
+    'https://www.themealdb.com/images/media/meals/syqypv1486981727.jpg'
   ],
   fish:[
-    'https://www.themealdb.com/images/media/meals/1467003909585-2f8a72700288.jpg',
-    'https://www.themealdb.com/images/media/meals/1519708227418-c8fd9a32b7a2.jpg',
-    'https://www.themealdb.com/images/media/meals/1580476262798-bddd9f4b7369.jpg'
+    'https://www.themealdb.com/images/media/meals/1548772327.jpg'
   ],
   salad:[
-    'https://www.themealdb.com/images/media/meals/1512621776951-a57141f2eefd.jpg',
-    'https://www.themealdb.com/images/media/meals/1540189549336-e6e99c3679fe.jpg',
-    'https://www.themealdb.com/images/media/meals/1540420773420-3366772f4999.jpg'
+    'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg'
   ],
   dessert:[
-    'https://www.themealdb.com/images/media/meals/1551024506-0bccd828d307.jpg',
-    'https://www.themealdb.com/images/media/meals/1563729784474-d77dbb933a9e.jpg',
-    'https://www.themealdb.com/images/media/meals/1488477181946-6428a0291777.jpg'
+    'https://www.themealdb.com/images/media/meals/wxywrq1468235067.jpg'
   ],
   pasta:[
-    'https://www.themealdb.com/images/media/meals/1551183053-bf91a1d81141.jpg',
-    'https://www.themealdb.com/images/media/meals/1621996346565-e3dbc646d9a9.jpg',
-    'https://www.themealdb.com/images/media/meals/1473093295043-cdd812d0e601.jpg'
+    'https://www.themealdb.com/images/media/meals/ustsqw1468250014.jpg'
   ],
   drink:[
-    'https://www.themealdb.com/images/media/meals/1505252585461-04db1eb84625.jpg',
-    'https://www.themealdb.com/images/media/meals/1553530666-ba11a7da3888.jpg',
-    'https://www.themealdb.com/images/media/meals/1610970881699-44a5587cabec.jpg'
+    'https://www.themealdb.com/images/media/meals/vrspxv1511722107.jpg'
   ],
   roll:[
-    'https://www.themealdb.com/images/media/meals/1579871494447-9811cf80d66c.jpg',
-    'https://www.themealdb.com/images/media/meals/1553621042-f6e147245754.jpg',
-    'https://www.themealdb.com/images/media/meals/1617196034796-73dfa7b1fd56.jpg'
+    'https://www.themealdb.com/images/media/meals/g046bb1663960946.jpg'
   ],
   pancake:[
-    'https://www.themealdb.com/images/media/meals/1567620905732-2d1ec7ab7445.jpg',
-    'https://www.themealdb.com/images/media/meals/1528207776546-365bb710ee93.jpg',
-    'https://www.themealdb.com/images/media/meals/1504754524776-8f4f37790ca0.jpg'
+    'https://www.themealdb.com/images/media/meals/rwuyqx1511383174.jpg'
   ],
   default:[
-    'https://www.themealdb.com/images/media/meals/1504674900247-0877df9cc836.jpg',
-    'https://www.themealdb.com/images/media/meals/1546069901-ba9599a7e63c.jpg',
-    'https://www.themealdb.com/images/media/meals/1498837167922-ddd27525d352.jpg'
+    'https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg'
   ]
 };
 function hashSeed(str){
@@ -657,18 +635,18 @@ window.__icon=icon; window.__prodIcon=prodIcon; window.__catIcon=catIcon; window
 /* ---------- Фото продуктов: TheMealDB ingredients (прямые ссылки) ---------- */
 const ING_BASE = 'https://www.themealdb.com/images/ingredients/';
 const ING_EN = {
-  'Картофель':'Potato','Морковь':'Carrots','Помидоры':'Tomato','Огурцы':'Cucumber','Лук':'Onion','Чеснок':'Garlic','Капуста':'Cabbage','Перец болгарский':'Bell%20Pepper','Брокколи':'Broccoli','Кабачок':'Zucchini','Баклажан':'Aubergine','Зелень':'Parsley',
-  'Яблоко':'Apple','Банан':'Banana','Апельсин':'Orange','Лимон':'Lemon','Груша':'Pear','Клубника':'Strawberry','Виноград':'Grapes','Персик':'Peach','Киви':'Kiwi',
-  'Куриная грудка':'Chicken%20Breast','Курица':'Chicken','Фарш':'Minced%20Meat','Говядина':'Beef','Свинина':'Pork','Бекон':'Bacon','Колбаса':'Sausage','Сосиски':'Hot%20Dog','Рыба':'Fish','Сёмга':'Salmon',
-  'Яйца':'Egg','Молоко':'Milk','Сметана':'Sour%20Cream','Сыр':'Cheese','Творог':'Cottage%20Cheese','Сливочное масло':'Butter','Йогурт':'Yoghurt','Кефир':'Kefir','Сливки':'Cream','Пармезан':'Parmesan',
-  'Рис':'Rice','Гречка':'Buckwheat','Макароны':'Pasta','Спагетти':'Spaghetti','Овсянка':'Oats','Мука':'Flour','Хлеб':'Bread','Лаваш':'Flatbread','Кускус':'Couscous','Булгур':'Bulgur%20Wheat',
-  'Масло растительное':'Olive%20Oil','Соль':'Salt','Сахар':'Sugar','Томатная паста':'Tomato%20Paste','Майонез':'Mayonnaise','Кетчуп':'Ketchup','Соевый соус':'Soy%20Sauce','Уксус':'Vinegar','Мёд':'Honey','Сгущёнка':'Condensed%20Milk',
-  'Грецкие орехи':'Walnuts','Арахис':'Peanuts','Шоколад':'Chocolate','Какао':'Cocoa','Печенье':'Cookies','Мороженое':'Ice%20Cream','Замороженная кукуруза':'Sweetcorn','Замороженный горошек':'Peas','Грибы':'Mushroom',
+  'Картофель':'Potato','Морковь':'Carrots','Помидоры':'Tomato','Огурцы':'Cucumber','Лук':'Onion','Чеснок':'Garlic','Капуста':'Cabbage','Перец болгарский':'Red Pepper','Брокколи':'Broccoli','Кабачок':'Zucchini','Баклажан':'Aubergine','Зелень':'Parsley',
+  'Яблоко':'Apple','Банан':'Banana','Апельсин':'Orange','Лимон':'Lemon','Груша':'Pear','Клубника':'Strawberries','Виноград':'Grapes','Персик':'Peach','Киви':'Kiwi',
+  'Куриная грудка':'Chicken%20Breast','Курица':'Chicken','Фарш':'Minced Beef','Говядина':'Beef','Свинина':'Pork','Бекон':'Bacon','Колбаса':'Sausages','Сосиски':'Sausages','Рыба':'Fish','Сёмга':'Salmon',
+  'Яйца':'Egg','Молоко':'Milk','Сметана':'Sour%20Cream','Сыр':'Cheese','Творог':'Cottage Cheese','Сливочное масло':'Butter','Йогурт':'Yoghurt','Кефир':'Milk','Сливки':'Cream','Пармезан':'Parmesan',
+  'Рис':'Rice','Гречка':'Buckwheat','Макароны':'Pasta','Спагетти':'Spaghetti','Овсянка':'Oats','Мука':'Flour','Хлеб':'Bread','Лаваш':'Tortillas','Кускус':'Couscous','Булгур':'Bulgur%20Wheat',
+  'Масло растительное':'Olive%20Oil','Соль':'Salt','Сахар':'Sugar','Томатная паста':'Tomato Puree','Майонез':'Mayonnaise','Кетчуп':'Tomato Ketchup','Соевый соус':'Soy%20Sauce','Уксус':'Vinegar','Мёд':'Honey','Сгущёнка':'Condensed%20Milk',
+  'Грецкие орехи':'Walnuts','Арахис':'Peanuts','Шоколад':'Chocolate','Какао':'Cocoa','Печенье':'Digestives','Мороженое':'Ice%20Cream','Замороженная кукуруза':'Sweetcorn','Замороженный горошек':'Peas','Грибы':'Mushroom',
   'Свёкла':'Beetroot','Редис':'Radish','Сельдерей':'Celery','Шпинат':'Spinach','Петрушка':'Parsley','Укроп':'Dill','Зелёный лук':'Spring%20Onion','Цветная капуста':'Cauliflower','Тыква':'Pumpkin','Авокадо':'Avocado','Манго':'Mango','Ананас':'Pineapple','Гранат':'Pomegranate','Вишня':'Cherries','Малина':'Raspberries','Черника':'Blueberries',
   'Индейка':'Turkey','Утка':'Duck','Печень':'Liver','Креветки':'Prawns','Кальмары':'Squid','Тунец':'Tuna','Скумбрия':'Mackerel','Сельдь':'Herring',
-  'Ряженка':'Fermented%20Milk','Брынза':'Feta','Моцарелла':'Mozzarella','Сулугуни':'Suluguni',
-  'Перловка':'Barley','Пшено':'Millet','Манка':'Semolina','Нут':'Chickpeas','Чечевица':'Lentils','Фасоль':'Kidney%20Beans','Горох':'Peas','Лапша':'Noodles','Батон':'Baguette','Сухари':'Breadcrumbs',
-  'Горчица':'Mustard','Паприка':'Paprika','Куркума':'Turmeric','Чёрный перец':'Black%20Pepper','Лавровый лист':'Bay%20Leaf','Изюм':'Raisins','Курага':'Apricots','Чернослив':'Prunes','Семечки':'Sunflower%20Seeds','Пельмени':'Dumplings','Вареники':'Pierogi','Слоёное тесто':'Puff%20Pastry'
+  'Ряженка':'Milk','Брынза':'Feta','Моцарелла':'Mozzarella','Сулугуни':'Mozzarella',
+  'Перловка':'Pearl Barley','Пшено':'Couscous','Манка':'Semolina','Нут':'Chickpeas','Чечевица':'Lentils','Фасоль':'Kidney%20Beans','Горох':'Peas','Лапша':'Noodles','Батон':'Baguette','Сухари':'Breadcrumbs',
+  'Горчица':'Mustard','Паприка':'Paprika','Куркума':'Turmeric','Чёрный перец':'Black%20Pepper','Лавровый лист':'Bay%20Leaf','Изюм':'Raisins','Курага':'Apricots','Чернослив':'Prunes','Семечки':'Pine Nuts','Пельмени':'Puff Pastry','Вареники':'Puff Pastry','Слоёное тесто':'Puff%20Pastry'
 };
 const CAT_STYLE = {
   veg:{c:'#7ee08a',s:'rgba(34,201,139,.22)'},
