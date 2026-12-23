@@ -603,6 +603,32 @@ const COVER_PHOTOS={
     'https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg'
   ]
 };
+const DISH_IMG_LS = 'fc_dish_imgs_v1';
+let dishImgCache = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(DISH_IMG_LS) || '{}');
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) dishImgCache = saved;
+} catch(e) {}
+
+function cachedDishImg(r){
+  const src = dishImgCache[r.id];
+  return typeof src === 'string' ? src : '';
+}
+function saveDishImg(r, src){
+  dishImgCache[r.id] = src;
+  try { localStorage.setItem(DISH_IMG_LS, JSON.stringify(dishImgCache)); } catch(e) {}
+}
+function dishImageError(img){
+  const fallback = img.dataset.fallbackSrc || '';
+  if (fallback && img.dataset.fallbackTried !== '1' && img.getAttribute('src') !== fallback){
+    img.dataset.fallbackTried = '1';
+    img.src = fallback;
+    return;
+  }
+  img.onerror = null;
+  img.classList.add('is-hidden');
+  if (img.parentElement) img.parentElement.classList.add('no-photo');
+}
 function hashSeed(str){
   let h=0; for(let i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))>>>0; return h;
 }
@@ -613,9 +639,10 @@ function coverPhoto(r){
   return list[seed % list.length];
 }
 function coverSVG(r){
-  const src=coverPhoto(r);
+  const fallback = coverPhoto(r);
+  const src = cachedDishImg(r) || fallback;
   return `<img class="cover-img" src="${src}" alt="${r.title}" loading="lazy" decoding="async"
-    onerror="this.onerror=null;this.classList.add('is-hidden');this.parentElement&&this.parentElement.classList.add('no-photo')">`;
+    data-dish-id="${r.id}" data-fallback-src="${fallback}" onerror="dishImageError(this)">`;
 }
 function coverTheme(r){
   const t=r.title.toLowerCase();
@@ -631,22 +658,76 @@ function coverTheme(r){
   if(/куриц|говядин|свинин|фарш|котлет|сосиск|бекон|плов|рис|гречк|рагу|мяс/.test(t)) return 'meat';
   return 'default';
 }
+async function fetchWikipediaDishImage(q){
+  const title = encodeURIComponent(q.replace(/ /g, '_'));
+  const res = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + title);
+  if (!res.ok) return '';
+  const data = await res.json();
+  const src = data && data.thumbnail && data.thumbnail.source;
+  if (!src) return '';
+  return src.replace(/\/(\d+)px-/, '/640px-');
+}
+async function fetchCommonsDishImage(q){
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='
+    + encodeURIComponent(q + ' food')
+    + '&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*';
+  const res = await fetch(url);
+  if (!res.ok) return '';
+  const data = await res.json();
+  const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+  pages.sort((a,b) => (a.index ?? 999) - (b.index ?? 999));
+  for (const page of pages){
+    const info = page.imageinfo && page.imageinfo[0];
+    if (info && info.thumburl) return info.thumburl;
+  }
+  return '';
+}
+async function fetchDishImage(q){
+  try {
+    const src = await fetchWikipediaDishImage(q);
+    if (src) return src;
+  } catch(e) {}
+  try {
+    return await fetchCommonsDishImage(q);
+  } catch(e) {
+    return '';
+  }
+}
+const dishImageRequests = new Map();
+async function loadDishImage(r, img){
+  if (!r || !r.q || !img || dishImgCache[r.id] || dishImageRequests.has(r.id)) return;
+  const request = fetchDishImage(r.q);
+  dishImageRequests.set(r.id, request);
+  try {
+    const src = await request;
+    if (!src) return;
+    saveDishImg(r, src);
+    document.querySelectorAll(`.cover-img[data-dish-id="${r.id}"]`).forEach(current => {
+      current.dataset.fallbackTried = '0';
+      current.classList.remove('is-hidden');
+      if (current.parentElement) current.parentElement.classList.remove('no-photo');
+      current.src = src;
+    });
+  } finally {
+    dishImageRequests.delete(r.id);
+  }
+}
 window.__icon=icon; window.__prodIcon=prodIcon; window.__catIcon=catIcon; window.__coverSVG=coverSVG; window.__coverTheme=coverTheme; window.__dishIcon=dishIcon;
 /* ---------- Фото продуктов: TheMealDB ingredients (прямые ссылки) ---------- */
 const ING_BASE = 'https://www.themealdb.com/images/ingredients/';
 const ING_EN = {
   'Картофель':'Potato','Морковь':'Carrots','Помидоры':'Tomato','Огурцы':'Cucumber','Лук':'Onion','Чеснок':'Garlic','Капуста':'Cabbage','Перец болгарский':'Red Pepper','Брокколи':'Broccoli','Кабачок':'Zucchini','Баклажан':'Aubergine','Зелень':'Parsley',
-  'Яблоко':'Apple','Банан':'Banana','Апельсин':'Orange','Лимон':'Lemon','Груша':'Pear','Клубника':'Strawberries','Виноград':'Grapes','Персик':'Peach','Киви':'Kiwi',
+  'Яблоко':'Apple','Банан':'Banana','Апельсин':'Orange','Лимон':'Lemon','Груша':'Apple','Клубника':'Strawberries','Виноград':'Blueberries','Персик':'Mango','Киви':'Kiwi',
   'Куриная грудка':'Chicken%20Breast','Курица':'Chicken','Фарш':'Minced Beef','Говядина':'Beef','Свинина':'Pork','Бекон':'Bacon','Колбаса':'Sausages','Сосиски':'Sausages','Рыба':'Fish','Сёмга':'Salmon',
-  'Яйца':'Egg','Молоко':'Milk','Сметана':'Sour%20Cream','Сыр':'Cheese','Творог':'Cottage Cheese','Сливочное масло':'Butter','Йогурт':'Yoghurt','Кефир':'Milk','Сливки':'Cream','Пармезан':'Parmesan',
-  'Рис':'Rice','Гречка':'Buckwheat','Макароны':'Pasta','Спагетти':'Spaghetti','Овсянка':'Oats','Мука':'Flour','Хлеб':'Bread','Лаваш':'Tortillas','Кускус':'Couscous','Булгур':'Bulgur%20Wheat',
+  'Яйца':'Egg','Молоко':'Milk','Сметана':'Sour%20Cream','Сыр':'Cheese','Творог':'Cream Cheese','Сливочное масло':'Butter','Йогурт':'Yoghurt','Кефир':'Milk','Сливки':'Cream','Пармезан':'Parmesan',
+  'Рис':'Rice','Гречка':'Buckwheat','Макароны':'Penne Rigate','Спагетти':'Spaghetti','Овсянка':'Oats','Мука':'Flour','Хлеб':'Bread','Лаваш':'Tortillas','Кускус':'Couscous','Булгур':'Bulgur%20Wheat',
   'Масло растительное':'Olive%20Oil','Соль':'Salt','Сахар':'Sugar','Томатная паста':'Tomato Puree','Майонез':'Mayonnaise','Кетчуп':'Tomato Ketchup','Соевый соус':'Soy%20Sauce','Уксус':'Vinegar','Мёд':'Honey','Сгущёнка':'Condensed%20Milk',
-  'Грецкие орехи':'Walnuts','Арахис':'Peanuts','Шоколад':'Chocolate','Какао':'Cocoa','Печенье':'Digestives','Мороженое':'Ice%20Cream','Замороженная кукуруза':'Sweetcorn','Замороженный горошек':'Peas','Грибы':'Mushroom',
-  'Свёкла':'Beetroot','Редис':'Radish','Сельдерей':'Celery','Шпинат':'Spinach','Петрушка':'Parsley','Укроп':'Dill','Зелёный лук':'Spring%20Onion','Цветная капуста':'Cauliflower','Тыква':'Pumpkin','Авокадо':'Avocado','Манго':'Mango','Ананас':'Pineapple','Гранат':'Pomegranate','Вишня':'Cherries','Малина':'Raspberries','Черника':'Blueberries',
-  'Индейка':'Turkey','Утка':'Duck','Печень':'Liver','Креветки':'Prawns','Кальмары':'Squid','Тунец':'Tuna','Скумбрия':'Mackerel','Сельдь':'Herring',
+  'Грецкие орехи':'Walnuts','Арахис':'Peanuts','Шоколад':'Chocolate','Какао':'Cocoa','Печенье':'Pretzels','Мороженое':'Ice%20Cream','Замороженная кукуруза':'Sweetcorn','Замороженный горошек':'Peas','Грибы':'Mushroom',
+  'Свёкла':'Beetroot','Редис':'Radish','Сельдерей':'Celery','Шпинат':'Spinach','Петрушка':'Parsley','Укроп':'Dill','Зелёный лук':'Spring%20Onion','Цветная капуста':'Broccoli','Тыква':'Pumpkin','Авокадо':'Avocado','Манго':'Mango','Ананас':'Pineapple','Гранат':'Pomegranate','Вишня':'Raspberries','Малина':'Raspberries','Черника':'Blueberries',
+  'Индейка':'Turkey','Утка':'Duck','Печень':'Chicken Breast','Креветки':'Prawns','Кальмары':'Squid','Тунец':'Tuna','Скумбрия':'Mackerel','Сельдь':'Herring',
   'Ряженка':'Milk','Брынза':'Feta','Моцарелла':'Mozzarella','Сулугуни':'Mozzarella',
-  'Перловка':'Pearl Barley','Пшено':'Couscous','Манка':'Semolina','Нут':'Chickpeas','Чечевица':'Lentils','Фасоль':'Kidney%20Beans','Горох':'Peas','Лапша':'Noodles','Батон':'Baguette','Сухари':'Breadcrumbs',
-  'Горчица':'Mustard','Паприка':'Paprika','Куркума':'Turmeric','Чёрный перец':'Black%20Pepper','Лавровый лист':'Bay%20Leaf','Изюм':'Raisins','Курага':'Apricots','Чернослив':'Prunes','Семечки':'Pine Nuts','Пельмени':'Puff Pastry','Вареники':'Puff Pastry','Слоёное тесто':'Puff%20Pastry'
+  'Перловка':'Barley','Пшено':'Couscous','Манка':'Semolina','Нут':'Chickpeas','Чечевица':'Lentils','Фасоль':'Kidney%20Beans','Горох':'Peas','Лапша':'Noodles','Батон':'Baguette','Сухари':'Breadcrumbs',
+  'Горчица':'Mustard','Паприка':'Paprika','Куркума':'Turmeric','Чёрный перец':'Black%20Pepper','Лавровый лист':'Bay%20Leaf','Изюм':'Raisins','Курага':'Dates','Чернослив':'Prunes','Семечки':'Pine Nuts','Пельмени':'Puff Pastry','Вареники':'Puff Pastry','Слоёное тесто':'Puff%20Pastry'
 };
 const CAT_STYLE = {
   veg:{c:'#7ee08a',s:'rgba(34,201,139,.22)'},
@@ -812,7 +893,7 @@ const CATS = [
 /* 5 рецептов для теста */
 const RECIPES = [
   {
-    id:'r1', title:'Паста с томатами и чесноком', em:'🍝', cover:'c1',
+    id:'r1', q:'Spaghetti with tomato sauce', title:'Паста с томатами и чесноком', em:'🍝', cover:'c1',
     desc:'Простая ароматная паста, которая спасает любой вечер.',
     time:'20 мин', serves:'2 порции', level:'Легко',
     ings:['Спагетти','Помидоры','Чеснок','Масло растительное','Соль','Зелень'],
@@ -826,7 +907,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r2', title:'Омлет с сыром', em:'🍳', cover:'c2',
+    id:'r2', q:'Cheese omelette', title:'Омлет с сыром', em:'🍳', cover:'c2',
     desc:'Пышный завтрак за пять минут из того, что всегда под рукой.',
     time:'10 мин', serves:'1 порция', level:'Легко',
     ings:['Яйца','Молоко','Сыр','Сливочное масло','Соль'],
@@ -840,7 +921,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r3', title:'Гречка с грибами и луком', em:'🍄', cover:'c3',
+    id:'r3', q:'Buckwheat porridge with mushrooms', title:'Гречка с грибами и луком', em:'🍄', cover:'c3',
     desc:'Сытный домашний гарнир, который можно есть и отдельно.',
     time:'35 мин', serves:'2 порции', level:'Средне',
     ings:['Гречка','Грибы','Лук','Морковь','Масло растительное','Соль'],
@@ -854,7 +935,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r4', title:'Куриный суп с картофелем', em:'🍲', cover:'c4',
+    id:'r4', q:'Chicken soup', title:'Куриный суп с картофелем', em:'🍲', cover:'c4',
     desc:'Тёплый и наваристый суп для всей семьи.',
     time:'50 мин', serves:'4 порции', level:'Средне',
     ings:['Куриная грудка','Картофель','Морковь','Лук','Зелень','Соль'],
@@ -868,7 +949,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r5', title:'Творожная запеканка', em:'🍮', cover:'c5',
+    id:'r5', q:'Cottage cheese casserole', title:'Творожная запеканка', em:'🍮', cover:'c5',
     desc:'Нежный десерт из творога, яиц и сахара.',
     time:'40 мин', serves:'4 порции', level:'Легко',
     ings:['Творог','Яйца','Сахар','Мука','Сливочное масло','Сметана'],
@@ -882,7 +963,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r6', title:'Овсяная каша с бананом и мёдом', em:'🥣', cover:'c1',
+    id:'r6', q:'Oatmeal', title:'Овсяная каша с бананом и мёдом', em:'🥣', cover:'c1',
     desc:'Тёплый и сытный завтрак с мягким бананом, грецкими орехами и ароматным мёдом.',
     time:'15 мин', serves:'2 порции', level:'Легко',
     ings:['Овсянка','Молоко','Банан','Мёд','Грецкие орехи','Сливочное масло','Соль'],
@@ -896,7 +977,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r7', title:'Сырники из творога со сметаной', em:'🥞', cover:'c2',
+    id:'r7', q:'Syrniki', title:'Сырники из творога со сметаной', em:'🥞', cover:'c2',
     desc:'Пышные румяные сырники с нежной серединой — классика домашнего завтрака.',
     time:'25 мин', serves:'2 порции', level:'Средне',
     ings:['Творог','Яйца','Мука','Сахар','Сливочное масло','Сметана','Соль'],
@@ -910,7 +991,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r8', title:'Бананово-клубничный смузи с йогуртом', em:'🥤', cover:'c3',
+    id:'r8', q:'Smoothie', title:'Бананово-клубничный смузи с йогуртом', em:'🥤', cover:'c3',
     desc:'Густой витаминный напиток для лёгкого и быстрого завтрака.',
     time:'10 мин', serves:'2 порции', level:'Легко',
     ings:['Банан','Клубника','Йогурт','Молоко','Мёд'],
@@ -924,7 +1005,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r9', title:'Щи с курицей, капустой и картофелем', em:'🍲', cover:'c4',
+    id:'r9', q:'Shchi', title:'Щи с курицей, капустой и картофелем', em:'🍲', cover:'c4',
     desc:'Сытные домашние щи на курином бульоне с мягкой капустой и помидорами.',
     time:'55 мин', serves:'4 порции', level:'Средне',
     ings:['Курица','Капуста','Картофель','Морковь','Лук','Помидоры','Чеснок','Зелень','Соль','Масло растительное'],
@@ -939,7 +1020,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r10', title:'Суп-пюре из брокколи со сливками', em:'🥦', cover:'c5',
+    id:'r10', q:'Broccoli soup', title:'Суп-пюре из брокколи со сливками', em:'🥦', cover:'c5',
     desc:'Нежный бархатный суп с мягким вкусом брокколи и лёгкой сливочной ноткой.',
     time:'35 мин', serves:'3 порции', level:'Легко',
     ings:['Брокколи','Картофель','Лук','Чеснок','Сливки','Сливочное масло','Зелень','Соль'],
@@ -954,7 +1035,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r11', title:'Рисовый суп с фрикадельками', em:'🍚', cover:'c1',
+    id:'r11', q:'Meatball soup', title:'Рисовый суп с фрикадельками', em:'🍚', cover:'c1',
     desc:'Лёгкий, но сытный суп с маленькими фрикадельками и мягким рисом.',
     time:'45 мин', serves:'4 порции', level:'Средне',
     ings:['Фарш','Рис','Картофель','Морковь','Лук','Яйца','Зелень','Соль'],
@@ -968,7 +1049,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r12', title:'Куриная грудка с грибами в сливочном соусе', em:'🍗', cover:'c2',
+    id:'r12', q:'Chicken breast with mushroom cream sauce', title:'Куриная грудка с грибами в сливочном соусе', em:'🍗', cover:'c2',
     desc:'Сочная курица в нежном сливочном соусе с грибами и пармезаном.',
     time:'30 мин', serves:'3 порции', level:'Средне',
     ings:['Куриная грудка','Грибы','Лук','Чеснок','Сливки','Сливочное масло','Пармезан','Соль'],
@@ -982,7 +1063,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r13', title:'Домашний плов с курицей и морковью', em:'🍚', cover:'c3',
+    id:'r13', q:'Pilaf', title:'Домашний плов с курицей и морковью', em:'🍚', cover:'c3',
     desc:'Рассыпчатый рис, румяная курица и сладкая морковь в одном глубоком блюде.',
     time:'60 мин', serves:'4 порции', level:'Средне',
     ings:['Рис','Курица','Морковь','Лук','Чеснок','Масло растительное','Соль'],
@@ -997,7 +1078,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r14', title:'Сёмга, запечённая с лимоном и овощами', em:'🍣', cover:'c4',
+    id:'r14', q:'Baked salmon', title:'Сёмга, запечённая с лимоном и овощами', em:'🍣', cover:'c4',
     desc:'Нежная рыба с яркими овощами и освежающим лимоном — подходит и на обед, и на ужин.',
     time:'40 мин', serves:'3 порции', level:'Средне',
     ings:['Сёмга','Лимон','Помидоры','Перец болгарский','Кабачок','Чеснок','Масло растительное','Зелень','Соль'],
@@ -1011,7 +1092,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r15', title:'Котлеты из фарша с картофельным пюре', em:'🧆', cover:'c5',
+    id:'r15', q:'Cutlets', title:'Котлеты из фарша с картофельным пюре', em:'🧆', cover:'c5',
     desc:'Домашние сочные котлеты с гладким сливочным пюре — уютное горячее блюдо.',
     time:'50 мин', serves:'4 порции', level:'Средне',
     ings:['Фарш','Картофель','Лук','Яйца','Хлеб','Молоко','Сливочное масло','Мука','Соль','Масло растительное'],
@@ -1026,7 +1107,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r16', title:'Греческий салат с помидорами и сыром', em:'🥗', cover:'c1',
+    id:'r16', q:'Greek salad', title:'Греческий салат с помидорами и сыром', em:'🥗', cover:'c1',
     desc:'Яркий свежий салат с крупно нарезанными овощами, сыром и лимонной заправкой.',
     time:'15 мин', serves:'3 порции', level:'Легко',
     ings:['Помидоры','Огурцы','Перец болгарский','Лук','Сыр','Масло растительное','Лимон','Зелень','Соль'],
@@ -1040,7 +1121,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r17', title:'Салат из капусты, моркови и яблока', em:'🥬', cover:'c2',
+    id:'r17', q:'Coleslaw', title:'Салат из капусты, моркови и яблока', em:'🥬', cover:'c2',
     desc:'Хрустящий витаминный салат с лёгкой кислинкой лимона и мягкой сладостью яблока.',
     time:'20 мин', serves:'4 порции', level:'Легко',
     ings:['Капуста','Морковь','Яблоко','Лимон','Масло растительное','Сахар','Соль'],
@@ -1054,7 +1135,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r18', title:'Шоколадные блины с бананом', em:'🥞', cover:'c3',
+    id:'r18', q:'Pancakes', title:'Шоколадные блины с бананом', em:'🥞', cover:'c3',
     desc:'Тонкие шоколадные блины с бананом и сгущёнкой — сладкий десерт к чаю.',
     time:'30 мин', serves:'4 порции', level:'Средне',
     ings:['Мука','Молоко','Яйца','Сахар','Какао','Банан','Сливочное масло','Соль','Сгущёнка'],
@@ -1069,7 +1150,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r19', title:'Яблочная шарлотка', em:'🍎', cover:'c4',
+    id:'r19', q:'Apple pie', title:'Яблочная шарлотка', em:'🍎', cover:'c4',
     desc:'Воздушный пирог с нежными ломтиками яблока и румяной корочкой.',
     time:'55 мин', serves:'6 порций', level:'Средне',
     ings:['Яблоко','Мука','Яйца','Сахар','Сливочное масло','Соль'],
@@ -1084,7 +1165,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r20', title:'Фруктовый салат с йогуртом и мёдом', em:'🍇', cover:'c5',
+    id:'r20', q:'Fruit salad', title:'Фруктовый салат с йогуртом и мёдом', em:'🍇', cover:'c5',
     desc:'Свежий десерт из спелых фруктов с нежной йогуртовой заправкой и орехами.',
     time:'15 мин', serves:'4 порции', level:'Легко',
     ings:['Яблоко','Банан','Апельсин','Киви','Клубника','Виноград','Йогурт','Мёд','Грецкие орехи'],
@@ -1098,7 +1179,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r21', title:'Шакшука с помидорами и сладким перцем', em:'🍅', cover:'c1',
+    id:'r21', q:'Shakshuka', title:'Шакшука с помидорами и сладким перцем', em:'🍅', cover:'c1',
     desc:'Яйца, томлённые в густом томатном соусе с перцем и чесноком, — яркий завтрак, который едят прямо из сковороды с хлебом.',
     time:'25 мин', serves:'2 порции', level:'Легко',
     ings:['Яйца','Помидоры','Перец болгарский','Лук','Чеснок','Зелень','Хлеб','Масло растительное','Соль'],
@@ -1113,7 +1194,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r22', title:'Запечённая овсянка с яблоком и грушей', em:'🍐', cover:'c2',
+    id:'r22', q:'Baked oatmeal', title:'Запечённая овсянка с яблоком и грушей', em:'🍐', cover:'c2',
     desc:'Нежная запеканка из овсянки с мягкими кусочками фруктов и хрустящими орехами — тёплый завтрак, который можно приготовить заранее.',
     time:'40 мин', serves:'3 порции', level:'Легко',
     ings:['Овсянка','Молоко','Яйца','Яблоко','Груша','Сахар','Сливочное масло','Соль','Грецкие орехи'],
@@ -1128,7 +1209,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r23', title:'Тосты с творогом, клубникой и мёдом', em:'🍓', cover:'c3',
+    id:'r23', q:'Cottage cheese toast', title:'Тосты с творогом, клубникой и мёдом', em:'🍓', cover:'c3',
     desc:'Хрустящие тосты с нежным творожным кремом и свежей клубникой — лёгкий завтрак или сладкий перекус.',
     time:'15 мин', serves:'2 порции', level:'Легко',
     ings:['Хлеб','Творог','Йогурт','Клубника','Мёд','Сливочное масло','Соль'],
@@ -1142,7 +1223,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r24', title:'Суп с говядиной, картофелем и булгуром', em:'🍲', cover:'c4',
+    id:'r24', q:'Beef soup', title:'Суп с говядиной, картофелем и булгуром', em:'🍲', cover:'c4',
     desc:'Наваристый суп с мягкой говядиной, рассыпчатым булгуром и томатной зажаркой.',
     time:'70 мин', serves:'4 порции', level:'Средне',
     ings:['Говядина','Булгур','Картофель','Морковь','Лук','Чеснок','Помидоры','Зелень','Соль','Масло растительное'],
@@ -1157,7 +1238,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r25', title:'Томатный суп с курицей и рисом', em:'🍅', cover:'c5',
+    id:'r25', q:'Tomato soup', title:'Томатный суп с курицей и рисом', em:'🍅', cover:'c5',
     desc:'Лёгкий суп с ярким томатным вкусом, нежной курицей и сливочной мягкостью в конце варки.',
     time:'40 мин', serves:'3 порции', level:'Легко',
     ings:['Куриная грудка','Рис','Помидоры','Лук','Чеснок','Сливки','Сливочное масло','Зелень','Соль'],
@@ -1172,7 +1253,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r26', title:'Овощной суп с кабачком, брокколи и горошком', em:'🫛', cover:'c1',
+    id:'r26', q:'Vegetable soup', title:'Овощной суп с кабачком, брокколи и горошком', em:'🫛', cover:'c1',
     desc:'Светлый и витаминный суп, где каждый овощ сохраняет свой вкус и цвет.',
     time:'35 мин', serves:'4 порции', level:'Легко',
     ings:['Картофель','Кабачок','Брокколи','Замороженный горошек','Морковь','Лук','Чеснок','Зелень','Масло растительное','Соль'],
@@ -1187,7 +1268,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r27', title:'Жареный рис с курицей, кукурузой и яйцом', em:'🍚', cover:'c2',
+    id:'r27', q:'Chicken fried rice', title:'Жареный рис с курицей, кукурузой и яйцом', em:'🍚', cover:'c2',
     desc:'Рассыпчатый рис с румяной курицей, сладкой кукурузой и ароматным соевым соусом.',
     time:'30 мин', serves:'3 порции', level:'Средне',
     ings:['Рис','Куриная грудка','Замороженная кукуруза','Яйца','Морковь','Лук','Чеснок','Соевый соус','Масло растительное','Соль'],
@@ -1202,7 +1283,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r28', title:'Макароны с фаршем в томатном соусе', em:'🍝', cover:'c3',
+    id:'r28', q:'Spaghetti bolognese', title:'Макароны с фаршем в томатном соусе', em:'🍝', cover:'c3',
     desc:'Сытное домашнее блюдо с сочным фаршем, помидорами и тягучим пармезаном.',
     time:'35 мин', serves:'4 порции', level:'Легко',
     ings:['Макароны','Фарш','Помидоры','Томатная паста','Лук','Чеснок','Пармезан','Масло растительное','Соль','Зелень'],
@@ -1217,7 +1298,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r29', title:'Рыба с картофелем и лимоном в духовке', em:'🐟', cover:'c4',
+    id:'r29', q:'Baked fish', title:'Рыба с картофелем и лимоном в духовке', em:'🐟', cover:'c4',
     desc:'Нежная рыба на подушке из тонких ломтиков картофеля с чесноком и лимоном.',
     time:'45 мин', serves:'3 порции', level:'Средне',
     ings:['Рыба','Картофель','Лимон','Чеснок','Зелень','Сливочное масло','Соль'],
@@ -1232,7 +1313,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r30', title:'Рагу со свининой, баклажаном и кабачком', em:'🥘', cover:'c5',
+    id:'r30', q:'Pork stew', title:'Рагу со свининой, баклажаном и кабачком', em:'🥘', cover:'c5',
     desc:'Плотное ароматное рагу, где мягкая свинина тушится с овощами в томатном соусе.',
     time:'55 мин', serves:'4 порции', level:'Средне',
     ings:['Свинина','Баклажан','Кабачок','Помидоры','Перец болгарский','Лук','Чеснок','Томатная паста','Масло растительное','Соль','Зелень'],
@@ -1247,7 +1328,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r31', title:'Салат с курицей, виноградом и яблоком', em:'🥗', cover:'c1',
+    id:'r31', q:'Chicken salad', title:'Салат с курицей, виноградом и яблоком', em:'🥗', cover:'c1',
     desc:'Свежий салат с мягкой курицей, сладким виноградом и хрустящим яблоком под йогуртовой заправкой.',
     time:'25 мин', serves:'3 порции', level:'Легко',
     ings:['Куриная грудка','Виноград','Яблоко','Грецкие орехи','Йогурт','Лимон','Зелень','Соль'],
@@ -1262,7 +1343,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r32', title:'Салат с огурцом, персиком и сыром', em:'🍑', cover:'c2',
+    id:'r32', q:'Peach salad', title:'Салат с огурцом, персиком и сыром', em:'🍑', cover:'c2',
     desc:'Лёгкий сладковато-солёный салат с сочным персиком и нежным сыром в лимонно-медовой заправке.',
     time:'15 мин', serves:'2 порции', level:'Легко',
     ings:['Огурцы','Персик','Сыр','Лимон','Мёд','Масло растительное','Зелень','Соль'],
@@ -1275,7 +1356,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r33', title:'Рулетики из лаваша с творогом и огурцом', em:'🌯', cover:'c3',
+    id:'r33', q:'Cottage cheese lavash rolls', title:'Рулетики из лаваша с творогом и огурцом', em:'🌯', cover:'c3',
     desc:'Холодный перекус с нежной творожной начинкой, хрустящим огурцом и зеленью.',
     time:'15 мин', serves:'2 порции', level:'Легко',
     ings:['Лаваш','Творог','Огурцы','Зелень','Чеснок','Йогурт','Соль'],
@@ -1289,7 +1370,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r34', title:'Горячий лаваш с сосисками, сыром и помидорами', em:'🌭', cover:'c4',
+    id:'r34', q:'Sausage lavash', title:'Горячий лаваш с сосисками, сыром и помидорами', em:'🌭', cover:'c4',
     desc:'Быстрый сытный перекус: румяные сосиски с тянущимся сыром и свежими помидорами в горячем лаваше.',
     time:'15 мин', serves:'2 порции', level:'Легко',
     ings:['Лаваш','Сосиски','Сыр','Помидоры','Кетчуп','Зелень'],
@@ -1304,7 +1385,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r35', title:'Горячий тост с беконом, яйцом и сыром', em:'🥪', cover:'c5',
+    id:'r35', q:'Bacon egg and cheese toast', title:'Горячий тост с беконом, яйцом и сыром', em:'🥪', cover:'c5',
     desc:'Сытный перекус с хрустящим хлебом, румяным беконом, мягким яйцом и расплавленным сыром.',
     time:'15 мин', serves:'2 порции', level:'Легко',
     ings:['Хлеб','Бекон','Яйца','Сыр','Помидоры','Зелень','Сливочное масло','Соль'],
@@ -1318,7 +1399,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r36', title:'Овсянка с грушей и арахисом', em:'🥣', cover:'c1',
+    id:'r36', q:'Peanut butter oatmeal', title:'Овсянка с грушей и арахисом', em:'🥣', cover:'c1',
     desc:'Нежная овсяная каша со сладкой грушей, ореховой крошкой и ароматным мёдом.',
     time:'20 мин', serves:'2 порции', level:'Легко',
     ings:['Овсянка','Молоко','Груша','Арахис','Мёд','Сливочное масло','Соль'],
@@ -1332,7 +1413,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r37', title:'Омлет с брокколи, помидорами и сыром', em:'🍳', cover:'c2',
+    id:'r37', q:'Broccoli omelette', title:'Омлет с брокколи, помидорами и сыром', em:'🍳', cover:'c2',
     desc:'Пышный омлет с сочными овощами и расплавленным сыром — сытный завтрак за несколько минут.',
     time:'20 мин', serves:'2 порции', level:'Легко',
     ings:['Яйца','Молоко','Брокколи','Помидоры','Сыр','Сливочное масло','Соль'],
@@ -1347,7 +1428,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r38', title:'Картофель с яйцом и колбасой на сковороде', em:'🍳', cover:'c3',
+    id:'r38', q:'Potato and egg skillet', title:'Картофель с яйцом и колбасой на сковороде', em:'🍳', cover:'c3',
     desc:'Простое сытное блюдо из обжаренного картофеля, яиц и колбасы для завтрака или перекуса.',
     time:'30 мин', serves:'2 порции', level:'Легко',
     ings:['Яйца','Картофель','Колбаса','Лук','Соль','Масло растительное'],
@@ -1362,7 +1443,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r39', title:'Кукурузный суп с картофелем и сливками', em:'🌽', cover:'c4',
+    id:'r39', q:'Corn soup', title:'Кукурузный суп с картофелем и сливками', em:'🌽', cover:'c4',
     desc:'Сладковатый бархатный суп с кукурузой, картофелем и нежной сливочной текстурой.',
     time:'40 мин', serves:'4 порции', level:'Легко',
     ings:['Замороженная кукуруза','Картофель','Морковь','Лук','Сливки','Сливочное масло','Соль'],
@@ -1377,7 +1458,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r40', title:'Суп-лапша с курицей и беконом', em:'🍜', cover:'c5',
+    id:'r40', q:'Chicken noodle soup', title:'Суп-лапша с курицей и беконом', em:'🍜', cover:'c5',
     desc:'Наваристый домашний суп с курицей, беконом, овощами и мягкими кусочками лаваша.',
     time:'50 мин', serves:'4 порции', level:'Средне',
     ings:['Курица','Бекон','Картофель','Морковь','Лук','Лаваш','Зелень','Соль'],
@@ -1392,7 +1473,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r41', title:'Рыбный суп с картофелем и морковью', em:'🐟', cover:'c1',
+    id:'r41', q:'Fish soup', title:'Рыбный суп с картофелем и морковью', em:'🐟', cover:'c1',
     desc:'Лёгкий прозрачный суп с нежной рыбой, овощами и свежей зеленью.',
     time:'40 мин', serves:'3 порции', level:'Средне',
     ings:['Рыба','Картофель','Морковь','Лук','Зелень','Соль','Масло растительное'],
@@ -1406,7 +1487,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r42', title:'Говядина с баклажаном в соевом соусе', em:'🥩', cover:'c2',
+    id:'r42', q:'Beef with eggplant', title:'Говядина с баклажаном в соевом соусе', em:'🥩', cover:'c2',
     desc:'Ароматная тушёная говядина с баклажаном и сладким болгарским перцем в насыщенном соусе.',
     time:'60 мин', serves:'4 порции', level:'Средне',
     ings:['Говядина','Баклажан','Перец болгарский','Лук','Чеснок','Соевый соус','Сахар','Масло растительное','Соль'],
@@ -1421,7 +1502,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r43', title:'Курица с гречкой и грибами', em:'🍗', cover:'c3',
+    id:'r43', q:'Chicken with buckwheat', title:'Курица с гречкой и грибами', em:'🍗', cover:'c3',
     desc:'Сытное и ароматное блюдо из курицы, гречки и грибов, приготовленное в одной сковороде.',
     time:'45 мин', serves:'4 порции', level:'Средне',
     ings:['Курица','Гречка','Грибы','Лук','Сливочное масло','Соль','Зелень'],
@@ -1436,7 +1517,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r44', title:'Сосиски с картофелем и овощами в духовке', em:'🌭', cover:'c4',
+    id:'r44', q:'Sausage and potato casserole', title:'Сосиски с картофелем и овощами в духовке', em:'🌭', cover:'c4',
     desc:'Румяные сосиски с картофелем, помидорами и перцем, приготовленные одной запеканием.',
     time:'50 мин', serves:'4 порции', level:'Легко',
     ings:['Сосиски','Картофель','Помидоры','Перец болгарский','Лук','Масло растительное','Соль'],
@@ -1450,7 +1531,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r45', title:'Классический салат Оливье с зелёным горошком', em:'🥗', cover:'c5',
+    id:'r45', q:'Olivier salad', title:'Классический салат Оливье с зелёным горошком', em:'🥗', cover:'c5',
     desc:'Знакомый сбалансированный салат с картофелем, яйцами, колбасой и нежным майонезом.',
     time:'45 мин', serves:'4 порции', level:'Средне',
     ings:['Картофель','Морковь','Яйца','Колбаса','Замороженный горошек','Майонез','Соль','Зелень'],
@@ -1465,7 +1546,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r46', title:'Тёплый салат с баклажаном и помидорами', em:'🍆', cover:'c1',
+    id:'r46', q:'Warm eggplant salad', title:'Тёплый салат с баклажаном и помидорами', em:'🍆', cover:'c1',
     desc:'Ароматный тёплый салат с мягким баклажаном, сочными помидорами и пряным чесноком.',
     time:'30 мин', serves:'3 порции', level:'Легко',
     ings:['Баклажан','Помидоры','Чеснок','Зелень','Масло растительное','Уксус','Соль'],
@@ -1479,7 +1560,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r47', title:'Фруктовый салат с киви, яблоком и апельсином', em:'🥝', cover:'c2',
+    id:'r47', q:'Fruit salad', title:'Фруктовый салат с киви, яблоком и апельсином', em:'🥝', cover:'c2',
     desc:'Освежающий салат из сочных фруктов с йогуртовой заправкой, мёдом и грецкими орехами.',
     time:'15 мин', serves:'3 порции', level:'Легко',
     ings:['Киви','Яблоко','Апельсин','Йогурт','Мёд','Грецкие орехи'],
@@ -1493,7 +1574,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r48', title:'Тост с арахисом, мёдом и бананом', em:'🍞', cover:'c3',
+    id:'r48', q:'Peanut butter toast', title:'Тост с арахисом, мёдом и бананом', em:'🍞', cover:'c3',
     desc:'Хрустящий сладкий тост с арахисовой пастой, бананом и щепоткой мёда.',
     time:'10 мин', serves:'2 порции', level:'Легко',
     ings:['Хлеб','Арахис','Мёд','Банан','Сливочное масло'],
@@ -1507,7 +1588,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r49', title:'Лаваш с курицей, сыром и огурцом', em:'🌯', cover:'c4',
+    id:'r49', q:'Chicken lavash', title:'Лаваш с курицей, сыром и огурцом', em:'🌯', cover:'c4',
     desc:'Сытный холодный ролл с сочной курицей, свежим огурцом, сыром и майонезом.',
     time:'25 мин', serves:'2 порции', level:'Легко',
     ings:['Лаваш','Куриная грудка','Сыр','Огурцы','Майонез','Соль','Зелень'],
@@ -1522,7 +1603,7 @@ const RECIPES = [
     ]
   },
   {
-    id:'r50', title:'Мороженое с бананом, шоколадом и арахисом', em:'🍦', cover:'c5',
+    id:'r50', q:'Banana split', title:'Мороженое с бананом, шоколадом и арахисом', em:'🍦', cover:'c5',
     desc:'Быстрый охлаждённый десерт с мороженым, бананом, растопленным шоколадом и орехами.',
     time:'10 мин', serves:'2 порции', level:'Легко',
     ings:['Мороженое','Банан','Шоколад','Арахис'],
@@ -1723,6 +1804,12 @@ function renderRecipes(){
       </div>
     </article>`;
   }).join('');
+
+  list.forEach(r => {
+    const card = wrap.querySelector(`.recipe[data-id="${r.id}"]`);
+    const img = card && card.querySelector('.cover-img');
+    loadDishImage(r, img);
+  });
 
   wrap.querySelectorAll('[data-toggle]').forEach(b => {
     b.addEventListener('click', e => {
